@@ -90,7 +90,7 @@ export default function Dashboard() {
   const [blockedIds, setBlockedIds] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [passedProfiles, setPassedProfiles] = useState([]);
-  const [coeurLimits, setCoeurLimits] = useState({ can_use: true, remaining: 3, daily_limit: 3 });
+  const [coeurLimits, setCoeurLimits] = useState({ can_use: true, remaining: 3, daily_limit: 3, is_unlimited: false });
 
   // Modal controls
   const [likeModalOpen, setLikeModalOpen] = useState(false);
@@ -921,10 +921,12 @@ export default function Dashboard() {
   }, [fetchProfilesBasedOnUser, fetchLikesReceived, fetchMatches, fetchConversations, blockedIds]);
   
   const handleCoeur = useCallback(async () => {
-    if (!currentProfile || !coeurLimits.can_use) return;
+    if (!currentProfile || (!coeurLimits.is_unlimited && !coeurLimits.can_use)) return;
     try {
       await API.post("/interactions/like/", { to_user_id: currentProfile.id, type: 'coup_de_coeur' });
-      setCoeurLimits(prev => ({ ...prev, remaining: Math.max(0, prev.remaining - 1), can_use: prev.remaining > 1 }));
+      if (!coeurLimits.is_unlimited) {
+        setCoeurLimits(prev => ({ ...prev, remaining: Math.max(0, prev.remaining - 1), can_use: prev.remaining > 1 }));
+      }
       await checkForMatch(currentProfile.id);
     } catch (err) {
       if (err.response?.status === 403) alert("Limite de Coups de Coeur atteinte pour aujourd'hui.");

@@ -28,7 +28,7 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from users.models import User
+from users.models import User, UserPhoto
 
 PHOTO_API = "https://randomuser.me/api/?gender=female&nat=ng,gh,za,ke,sn,ci&results={n}&noinfo"
 
@@ -87,6 +87,7 @@ class Command(BaseCommand):
         self.out("[seed] starting: %d women, ages %d-%d" % (count, min_age, max_age))
 
         photos = [] if options["no_photos"] else self.collect_photos(count)
+        self.curated_photos = any(not source.startswith(("http://", "https://")) for source in photos)
         created = 0
         reused = 0
 
@@ -127,6 +128,8 @@ class Command(BaseCommand):
 
             if photos:
                 self.attach_photo(user, photos[i % len(photos)])
+                if self.curated_photos:
+                    self.attach_gallery_photo(user, i)
 
             user.profile_score = user.calculate_profile_score()
             user.score = user.calculate_global_score()
@@ -199,6 +202,28 @@ class Command(BaseCommand):
         except Exception as error:
             self.out("[photos] fetch failed (%s); continuing without photos" % error)
             return []
+
+    def gallery_source(self, index):
+        """The matching second portrait, when the curated set is available."""
+        from django.conf import settings
+
+        folder = getattr(settings, "BASE_DIR", None)
+        if not folder:
+            return None
+        path = os.path.join(str(folder), "seed_gallery", "second_%02d.jpg" % (index + 1))
+        return path if os.path.isfile(path) else None
+
+    def attach_gallery_photo(self, user, index):
+        source = self.gallery_source(index)
+        if not source:
+            return
+        try:
+            with open(source, "rb") as handle:
+                payload = handle.read()
+            photo = UserPhoto(user=user)
+            photo.image.save("seed_gallery_%02d.jpg" % (index + 1), ContentFile(payload), save=True)
+        except Exception as error:
+            self.out("[photos] gallery photo failed for %s: %s" % (user.email, error))
 
     def attach_photo(self, user, source):
         try:

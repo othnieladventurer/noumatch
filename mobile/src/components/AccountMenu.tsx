@@ -107,7 +107,7 @@ export function AccountMenu({ visible, user, anchor, onClose, onProfile, onSetti
         <Pressable
           style={styles.item}
           onPress={run(() => {
-            void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=NouMatch%20-%20Support`);
+            void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=NouMatch%20-%20Support`).catch(() => undefined);
           })}
           accessibilityRole="button"
         >

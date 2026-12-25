@@ -30,19 +30,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     (async () => {
-      const token = await session.getAccessToken();
-      if (!token) {
-        if (!cancelled) setStatus("signedOut");
-        return;
-      }
-
       try {
-        const profile = await authApi.me();
-        if (cancelled) return;
-        setUser(profile);
-        setStatus("signedIn");
+        const token = await session.getAccessToken();
+        if (!token) {
+          if (!cancelled) setStatus("signedOut");
+          return;
+        }
+
+        try {
+          const profile = await authApi.me();
+          if (cancelled) return;
+          setUser(profile);
+          setStatus("signedIn");
+        } catch {
+          await session.clearTokens();
+          if (!cancelled) setStatus("signedOut");
+        }
       } catch {
-        await session.clearTokens();
+        // Never leave the app on the splash screen if the session read fails.
         if (!cancelled) setStatus("signedOut");
       }
     })();
@@ -61,9 +66,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await authApi.logout();
-    setUser(null);
-    setStatus("signedOut");
+    try {
+      await authApi.logout();
+    } catch {
+      // Local state is still cleared below.
+    } finally {
+      setUser(null);
+      setStatus("signedOut");
+    }
   }, []);
 
   const reload = useCallback(async () => {

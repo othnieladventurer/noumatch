@@ -140,10 +140,10 @@ def send_match_notification(match, user1, user2):
                     object_id=match.id,
                     defaults={
                         'content_type': match_ct,
-                        'title': "It's a Match!",
-                        'message': f"You matched with {other.first_name or other.email}!",
+                        'title': "C'est un match !",
+                        'message': f"Tu as matché avec {other.first_name or other.email} !",
                         'link': conversation_link,
-                        'link_text': 'Say Hi',
+                        'link_text': 'Dis bonjour',
                         'icon': 'handshake',
                     }
                 )

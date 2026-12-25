@@ -1,6 +1,14 @@
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Dimensions,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
@@ -16,14 +24,16 @@ import {
   type Conversation,
   type UserProfile,
 } from "../api/app";
-import { colors, radius, useThemedStyles } from "../theme";
+import { colors, useThemedStyles } from "../theme";
 import { AccountMenu, type AccountAnchor } from "./AccountMenu";
 
-// Bell and inbox share one glyph size; the logo mark is wider than it is tall,
-// so it gets a larger box to read at the same optical weight.
+// Bell and inbox share one glyph size. The navbar carries only the app icon mark
+// (heart mark without the "NouMatch" wordmark, transparent PNG).
+// One shared size so the logo tile, bell, chat and avatar align in one row.
+const CONTROL = 42;
 const GLYPH = 22;
-const LOGO = 32;
-const BAR_HEIGHT = 56;
+const LOGO_SIZE = 32; // + 5px tile padding on each side = 42 (CONTROL)
+const BAR_HEIGHT = 60;
 const PANEL_WIDTH = Math.min(360, Dimensions.get("window").width - 32);
 
 type Panel = "notifications" | "messages" | null;
@@ -124,8 +134,9 @@ export function TopNav({
       return;
     }
     node.measureInWindow((x, y, width, height) => {
+      // Never let the dropdown start above the bottom of the bar.
       setMenuAnchor({
-        top: y + height + 6,
+        top: Math.max(y + height + 6, insets.top + BAR_HEIGHT + 6),
         right: Math.max(12, Dimensions.get("window").width - (x + width)),
       });
       setMenuOpen(true);
@@ -187,13 +198,16 @@ export function TopNav({
     <View style={[styles.bar, { paddingTop: insets.top }]}>
       <View style={styles.inner}>
         <View style={styles.slot}>
-          <Image
-            source={require("../../assets/brand/logo-mark.png")}
-            style={styles.mark}
-            resizeMode="contain"
-            accessibilityRole="image"
-            accessibilityLabel="NouMatch"
-          />
+          {/* Inline white keeps the tile white in dark mode too (themed styles remap "#fff"). */}
+          <View style={[styles.logoTile, { backgroundColor: "#FFFFFF" }]}>
+            <Image
+              source={require("../../assets/brand/logo-mark.png")}
+              style={styles.mark}
+              resizeMode="contain"
+              accessibilityRole="image"
+              accessibilityLabel="NouMatch"
+            />
+          </View>
         </View>
 
         <View style={styles.actions}>
@@ -488,30 +502,39 @@ const baseStyles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
   },
-  // Logo sits in the same 42dp slot as the bell/inbox buttons, glyph centred.
+  // Logo takes the free space on the left, vertically centred in the bar.
   slot: {
-    width: 38,
-    height: 38,
+    flex: 1,
+    alignItems: "flex-start",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  // White rounded tile with inner padding so the mark clears the bar edges.
+  logoTile: {
+    width: CONTROL,
+    height: CONTROL,
+    backgroundColor: "#FFFFFF",
+    borderRadius: CONTROL / 2,
+    borderWidth: 1,
+    borderColor: "#F0ECE9",
     alignItems: "center",
     justifyContent: "center",
-    alignSelf: "center",
   },
   mark: {
-    width: LOGO,
-    height: LOGO,
-    borderRadius: 8,
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
   },
   actions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 10,
   },
   iconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: radius.md,
+    width: CONTROL,
+    height: CONTROL,
+    borderRadius: CONTROL / 2,
     backgroundColor: "#f8f9fa",
     alignItems: "center",
     justifyContent: "center",
@@ -548,18 +571,18 @@ const baseStyles = StyleSheet.create({
     fontWeight: "700",
   },
   avatarWrap: {
-    width: 34,
-    height: 34,
+    width: CONTROL,
+    height: CONTROL,
   },
   avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: CONTROL,
+    height: CONTROL,
+    borderRadius: CONTROL / 2,
   },
   avatarFallback: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: CONTROL,
+    height: CONTROL,
+    borderRadius: CONTROL / 2,
     backgroundColor: colors.creamDeep,
     alignItems: "center",
     justifyContent: "center",
@@ -571,11 +594,11 @@ const baseStyles = StyleSheet.create({
   },
   onlineDot: {
     position: "absolute",
-    right: -1,
-    bottom: -1,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    right: 0,
+    bottom: 0,
+    width: 11,
+    height: 11,
+    borderRadius: 5.5,
     backgroundColor: "#4ade80",
     borderWidth: 2,
     borderColor: colors.white,

@@ -26,7 +26,7 @@ export default function ProfileDetail() {
   const [isBlocked, setIsBlocked] = useState(false);
   const [matchId, setMatchId] = useState(null);
   const [conversationId, setConversationId] = useState(null);
-  const [coeurLimits, setCoeurLimits] = useState({ can_use: true, remaining: 3, daily_limit: 3 });
+  const [coeurLimits, setCoeurLimits] = useState({ can_use: true, remaining: 3, daily_limit: 3, is_unlimited: false });
 
   // Report modal state
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -195,15 +195,17 @@ export default function ProfileDetail() {
   };
 
   const handleCoupDeCoeur = async () => {
-    if (!coeurLimits.can_use) return;
+    if (!coeurLimits.is_unlimited && !coeurLimits.can_use) return;
     try {
       await API.post("/interactions/like/", { to_user_id: profile.id, type: 'coup_de_coeur' });
       setIsLiked(true);
-      setCoeurLimits(prev => ({
-        ...prev,
-        remaining: Math.max(0, prev.remaining - 1),
-        can_use: prev.remaining > 1,
-      }));
+      if (!coeurLimits.is_unlimited) {
+        setCoeurLimits(prev => ({
+          ...prev,
+          remaining: Math.max(0, prev.remaining - 1),
+          can_use: prev.remaining > 1,
+        }));
+      }
       trackFirstLike(user?.id);
       markFunnelStage(user?.id, "first_like");
       await checkForMatch();
@@ -1426,8 +1428,8 @@ export default function ProfileDetail() {
                 {isLiked ? '❤️ Aimé' : "J'aime ❤️"}
               </button>
             </div>
-            <button className="pd-btn pd-btn-purple" onClick={handleCoupDeCoeur} disabled={!coeurLimits.can_use}>
-              💜 Coup de Coeur {coeurLimits.can_use ? `(${coeurLimits.remaining})` : '(0)'}
+            <button className="pd-btn pd-btn-purple" onClick={handleCoupDeCoeur} disabled={!coeurLimits.is_unlimited && !coeurLimits.can_use}>
+              💜 Coup de Coeur {coeurLimits.is_unlimited ? '∞' : coeurLimits.can_use ? `(${coeurLimits.remaining})` : '(0)'}
             </button>
           </>
         )}

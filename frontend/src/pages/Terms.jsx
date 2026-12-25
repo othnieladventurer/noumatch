@@ -186,7 +186,7 @@ export default function Terms() {
         <div className="container">
           <span className="nm-section-tag">Légal</span>
           <h1 className="nm-legal-hero-title">Conditions d'utilisation</h1>
-          <p className="nm-legal-hero-date">Dernière mise à jour : 22 mars 2026</p>
+          <p className="nm-legal-hero-date">Dernière mise à jour : 25 novembre 2026</p>
         </div>
       </div>
 
@@ -195,6 +195,7 @@ export default function Terms() {
           <div className="nm-legal-inner">
             <p className="nm-legal-lead">
               Les présentes conditions régissent votre utilisation de <strong>NouMatch</strong>, une application de rencontres pour rencontrer des personnes de manière authentique et respectueuse.
+              NouMatch est un produit d'<strong>InstructSphere LLC</strong>.
               En utilisant l'application, vous acceptez ces conditions.
             </p>
 

@@ -387,12 +387,24 @@ export type AppNotification = {
   count?: number;
 };
 
+/** Older match notifications were stored in English; show them in French too. */
+function localizeNotification(item: AppNotification): AppNotification {
+  if (item.type !== "new_match") return item;
+  let title = item.title;
+  let message = item.message;
+  if (title && /^it'?s a match!?$/i.test(title.trim())) title = "C'est un match !";
+  if (message) {
+    const match = message.match(/^you matched with (.+?)[!.]?$/i);
+    if (match) message = `Tu as matché avec ${match[1].trim()} !`;
+  }
+  return { ...item, title, message };
+}
+
 /** GET /notifications/ — same source as the web NotificationContext. */
 export async function fetchNotifications(): Promise<AppNotification[]> {
   const data = await request<AppNotification[] | { results?: AppNotification[] }>("/notifications/");
-  if (Array.isArray(data)) return data;
-  if (data && Array.isArray(data.results)) return data.results;
-  return [];
+  const list = Array.isArray(data) ? data : data && Array.isArray(data.results) ? data.results : [];
+  return list.map(localizeNotification);
 }
 
 /** POST /notifications/mark-read/ with a single id. */

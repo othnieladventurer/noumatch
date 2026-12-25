@@ -175,7 +175,7 @@ export function LikesPanel({ heading = false, inset = false }: Props) {
             onPress={() => {
               void Linking.openURL(
                 `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("NouMatch — Passage à Premium")}`,
-              );
+              ).catch(() => undefined);
             }}
           />
         </View>

@@ -16,6 +16,12 @@ from users.models import User
 from users.visibility import inject_like_reciprocal_visibility
 
 
+def _is_god_mode(user):
+    """God Mode bypasses client-facing limits, including daily Coups de Coeur."""
+    account_type = (getattr(user, 'account_type', '') or '').strip().lower().replace(' ', '_').replace('-', '_')
+    return account_type in ('god', 'god_mode', 'godmode')
+
+
 def _get_like_limit_context(user):
     """
     Free plan policy:
@@ -107,7 +113,7 @@ class LikeCreateView(APIView):
         if serializer.is_valid():
             like_type = serializer.validated_data.get('type', 'like')
 
-            if like_type == 'coup_de_coeur' and not DailyCoeur.can_use(user):
+            if like_type == 'coup_de_coeur' and not _is_god_mode(user) and not DailyCoeur.can_use(user):
                 return Response(
                     {"error": "Limite de Coup de Coeur atteinte pour aujourd'hui. Réinitialisation à minuit (heure d'Haïti)."},
                     status=status.HTTP_403_FORBIDDEN
@@ -577,11 +583,13 @@ class CoeurLimitsView(APIView):
 
     def get(self, request):
         user = request.user
+        is_god = _is_god_mode(user)
         remaining = DailyCoeur.remaining(user)
         return Response({
-            'can_use': remaining > 0,
+            'can_use': True if is_god else remaining > 0,
             'remaining': remaining,
             'daily_limit': DailyCoeur.get_daily_limit(user),
+            'is_unlimited': is_god,
         })
 
 

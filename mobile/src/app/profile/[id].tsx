@@ -41,7 +41,7 @@ import { isGodMode } from "../../utils/accountAccess";
 import { useTheme, useThemedStyles } from "../../theme";
 
 const { height: WINDOW_HEIGHT, width: WINDOW_WIDTH } = Dimensions.get("window");
-const HERO_HEIGHT = Math.round(WINDOW_HEIGHT * 0.55);
+const HERO_HEIGHT = Math.round(WINDOW_HEIGHT * 0.52);
 
 const REPORT_REASONS = [
   { value: "fake_profile", label: "Faux profil" },
@@ -56,6 +56,17 @@ const REPORT_REASONS = [
 ];
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
+
+function SectionLabel({ icon, label }: { icon: IoniconName; label: string }) {
+  const styles = useThemedStyles(baseStyles);
+  const { colors: theme } = useTheme();
+  return (
+    <View style={styles.labelRow}>
+      <Ionicons name={icon} size={15} color={theme.redText} />
+      <Text style={styles.sectionLabel}>{label}</Text>
+    </View>
+  );
+}
 
 type CircleActionProps = {
   icon: IoniconName;
@@ -393,16 +404,9 @@ export default function ProfileDetailScreen() {
               </Pressable>
             ) : (
               <View style={styles.heroEmpty}>
-                <Text style={styles.heroEmptyIcon}>👤</Text>
+                <Ionicons name="person" size={72} color="rgba(255,255,255,0.4)" />
               </View>
             )}
-
-            <Image
-              source={require("../../../assets/brand/hero-fade.png")}
-              style={styles.heroGradient}
-              resizeMode="stretch"
-              pointerEvents="none"
-            />
 
             {/* No full-height tap zones here: they used to swallow the tap that
                 opens the full-screen viewer. Dots page the hero, the viewer pages
@@ -416,7 +420,7 @@ export default function ProfileDetailScreen() {
                     hitSlop={8}
                     style={[
                       styles.dot,
-                      { width: index === activePhoto ? 24 : 14 },
+                      { width: index === activePhoto ? 22 : 8 },
                       index === activePhoto && styles.dotActive,
                     ]}
                   />
@@ -426,52 +430,54 @@ export default function ProfileDetailScreen() {
 
             <View style={styles.topbar} pointerEvents="box-none">
               <Pressable style={styles.topbarBtn} onPress={() => router.back()} accessibilityLabel="Retour">
-                <Text style={styles.topbarGlyph}>←</Text>
+                <Ionicons name="chevron-back" size={22} color="#1A1A2E" />
               </Pressable>
-              <View style={styles.topbarRight} pointerEvents="box-none">
-                {profile.is_verified ? (
-                  <View style={styles.verifiedPill} pointerEvents="none">
-                    <Text style={styles.verifiedPillText}>✓ Vérifié</Text>
-                  </View>
-                ) : null}
-                <Pressable style={styles.topbarBtn} onPress={() => setDotsOpen(true)} accessibilityLabel="Options">
-                  <Text style={styles.dotsGlyph}>•••</Text>
-                </Pressable>
-              </View>
+              <Pressable style={styles.topbarBtn} onPress={() => setDotsOpen(true)} accessibilityLabel="Options">
+                <Ionicons name="ellipsis-horizontal" size={20} color="#1A1A2E" />
+              </Pressable>
             </View>
 
-            <View style={styles.heroInfo} pointerEvents="none">
-              <Text style={styles.heroName}>
-                {displayName(profile)}
-                {age ? `, ${age}` : ""}
-              </Text>
-              {profile.location ? (
-                <View style={styles.heroCityRow}>
-                  <Text style={styles.pin}>📍</Text>
-                  <Text style={styles.heroCity}>{profile.location}</Text>
-                </View>
-              ) : null}
-            </View>
           </View>
 
           <View style={styles.card}>
-            <View style={{ height: 12 }} />
-            {profile.bio ? (
-              <>
-                <View style={[styles.section, { paddingTop: 24 }]}>
-                  <Text style={styles.sectionLabel}>♥ À PROPOS</Text>
-                  <Text style={styles.bio}>{profile.bio}</Text>
+            {/* Name lives on the card, not over the photo, so it is always readable. */}
+            <View style={styles.cardHeader}>
+              <View style={styles.cardNameRow}>
+                <Text style={styles.cardName} numberOfLines={1}>
+                  {displayName(profile)}
+                  {age ? `, ${age}` : ""}
+                </Text>
+                {profile.is_verified ? (
+                  <View style={styles.verifiedPill}>
+                    <Ionicons name="checkmark-circle" size={14} color={theme.success} />
+                    <Text style={styles.verifiedPillText}>Vérifié</Text>
+                  </View>
+                ) : null}
+              </View>
+              {profile.location ? (
+                <View style={styles.cardCityRow}>
+                  <Ionicons name="location" size={14} color={theme.redText} />
+                  <Text style={styles.cardCity}>{profile.location}</Text>
                 </View>
-                <View style={styles.divider} />
-              </>
+              ) : null}
+            </View>
+            {profile.bio ? (
+              <View style={styles.section}>
+                <SectionLabel icon="heart" label="À propos" />
+                <Text style={styles.bio}>{profile.bio}</Text>
+              </View>
             ) : null}
 
-            <View style={[styles.section, { paddingTop: profile.bio ? 16 : 24 }]}>
-              <Text style={styles.sectionLabel}>ⓘ INFOS DE BASE</Text>
+            <View style={styles.section}>
+              <SectionLabel icon="information-circle-outline" label="Infos de base" />
               <View style={styles.chipRow}>
                 {profile.gender ? (
                   <View style={styles.chip}>
-                    <Text style={styles.chipIcon}>⚥</Text>
+                    <Ionicons
+                      name={profile.gender === "male" ? "male" : profile.gender === "female" ? "female" : "person-outline"}
+                      size={13}
+                      color="#FF2D55"
+                    />
                     <Text style={styles.chipText}>
                       {profile.gender === "male" ? "Homme" : profile.gender === "female" ? "Femme" : profile.gender}
                     </Text>
@@ -479,117 +485,103 @@ export default function ProfileDetailScreen() {
                 ) : null}
                 {age ? (
                   <View style={styles.chip}>
-                    <Text style={styles.chipIcon}>🎂</Text>
+                    <Ionicons name="calendar-outline" size={13} color="#FF2D55" />
                     <Text style={styles.chipText}>{age} ans</Text>
                   </View>
                 ) : null}
                 {profile.height ? (
                   <View style={styles.chip}>
-                    <Text style={styles.chipIcon}>📏</Text>
+                    <Ionicons name="resize-outline" size={13} color="#FF2D55" />
                     <Text style={styles.chipText}>{profile.height} cm</Text>
-                  </View>
-                ) : null}
-                {profile.is_verified ? (
-                  <View style={[styles.chip, styles.chipVerified]}>
-                    <Text style={[styles.chipIcon, { color: "#22c55e" }]}>✓</Text>
-                    <Text style={[styles.chipText, { color: "#22c55e" }]}>Vérifié</Text>
                   </View>
                 ) : null}
               </View>
             </View>
 
             {profile.career || profile.education ? (
-              <>
-                <View style={styles.divider} />
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>💼 TRAVAIL & ÉTUDES</Text>
-                  {profile.career ? (
-                    <View style={styles.lineRow}>
-                      <Text style={[styles.lineIcon, { width: 16 }]}>💼</Text>
-                      <Text style={styles.lineText}>{profile.career}</Text>
-                    </View>
-                  ) : null}
-                  {profile.education ? (
-                    <View style={styles.lineRow}>
-                      <Text style={[styles.lineIcon, { width: 16 }]}>🎓</Text>
-                      <Text style={styles.lineText}>{profile.education}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </>
+              <View style={styles.section}>
+                <SectionLabel icon="briefcase-outline" label="Travail & études" />
+                {profile.career ? (
+                  <View style={styles.lineRow}>
+                    <Ionicons name="briefcase-outline" size={15} color="#FF2D55" />
+                    <Text style={styles.lineText}>{profile.career}</Text>
+                  </View>
+                ) : null}
+                {profile.education ? (
+                  <View style={styles.lineRow}>
+                    <Ionicons name="school-outline" size={15} color="#FF2D55" />
+                    <Text style={styles.lineText}>{profile.education}</Text>
+                  </View>
+                ) : null}
+              </View>
             ) : null}
 
             {profile.passions || profile.hobbies || profile.favorite_music ? (
-              <>
-                <View style={styles.divider} />
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>★ CENTRES D’INTÉRÊT</Text>
-                  <View style={styles.tagWrap}>
-                    {(profile.passions ?? "")
-                      .split(",")
-                      .filter((item) => item.trim())
-                      .map((item, index) => (
-                        <View key={`p${index}`} style={[styles.tag, styles.tagPassion]}>
-                          <Text style={styles.tagText}>{item.trim()}</Text>
-                        </View>
-                      ))}
-                    {(profile.hobbies ?? "")
-                      .split(",")
-                      .filter((item) => item.trim())
-                      .map((item, index) => (
-                        <View key={`h${index}`} style={[styles.tag, styles.tagHobby]}>
-                          <Text style={styles.tagText}>{item.trim()}</Text>
-                        </View>
-                      ))}
-                    {profile.favorite_music ? (
-                      <>
-                        <View style={styles.musicHeading}>
-                          <Text style={styles.musicHeadingText}>♫ AMBIANCE MUSICALE</Text>
-                        </View>
-                        {profile.favorite_music
-                          .split(",")
-                          .filter((item) => item.trim())
-                          .map((item, index) => (
-                            <View key={`m${index}`} style={[styles.tag, styles.tagMusic]}>
-                              <Text style={styles.tagText}>{item.trim()}</Text>
-                            </View>
-                          ))}
-                      </>
-                    ) : null}
-                  </View>
+              <View style={styles.section}>
+                <SectionLabel icon="sparkles-outline" label="Centres d’intérêt" />
+                <View style={styles.tagWrap}>
+                  {(profile.passions ?? "")
+                    .split(",")
+                    .filter((item) => item.trim())
+                    .map((item, index) => (
+                      <View key={`p${index}`} style={[styles.tag, styles.tagPassion]}>
+                        <Text style={styles.tagText}>{item.trim()}</Text>
+                      </View>
+                    ))}
+                  {(profile.hobbies ?? "")
+                    .split(",")
+                    .filter((item) => item.trim())
+                    .map((item, index) => (
+                      <View key={`h${index}`} style={[styles.tag, styles.tagHobby]}>
+                        <Text style={styles.tagText}>{item.trim()}</Text>
+                      </View>
+                    ))}
+                  {profile.favorite_music ? (
+                    <>
+                      <View style={styles.musicHeading}>
+                        <Ionicons name="musical-notes-outline" size={13} color="#FF2D55" />
+                        <Text style={styles.musicHeadingText}>Ambiance musicale</Text>
+                      </View>
+                      {profile.favorite_music
+                        .split(",")
+                        .filter((item) => item.trim())
+                        .map((item, index) => (
+                          <View key={`m${index}`} style={[styles.tag, styles.tagMusic]}>
+                            <Text style={styles.tagText}>{item.trim()}</Text>
+                          </View>
+                        ))}
+                    </>
+                  ) : null}
                 </View>
-              </>
+              </View>
             ) : null}
 
             {prompts.length > 0 ? (
-              <>
-                <View style={styles.divider} />
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>💬 EN QUELQUES MOTS</Text>
-                  {prompts.map((item, index) => (
-                    <View key={index} style={styles.promptCard}>
-                      <Text style={styles.promptQ}>{item.question}</Text>
-                      <Text style={styles.promptA}>{item.answer}</Text>
-                      {relationship.isMatched ? (
-                        <Pressable
-                          style={styles.promptComment}
-                          onPress={() =>
-                            router.push(
-                              relationship.conversationId
-                                ? `/messages?conversation=${relationship.conversationId}`
-                                : "/messages",
-                            )
-                          }
-                        >
-                          <Text style={styles.promptCommentText}>💬 Commenter ça</Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  ))}
-                </View>
-              </>
+              <View style={styles.section}>
+                <SectionLabel icon="chatbubble-ellipses-outline" label="En quelques mots" />
+                {prompts.map((item, index) => (
+                  <View key={index} style={styles.promptCard}>
+                    <Text style={styles.promptQ}>{item.question}</Text>
+                    <Text style={styles.promptA}>{item.answer}</Text>
+                    {relationship.isMatched ? (
+                      <Pressable
+                        style={styles.promptComment}
+                        onPress={() =>
+                          router.push(
+                            relationship.conversationId
+                              ? `/messages?conversation=${relationship.conversationId}`
+                              : "/messages",
+                          )
+                        }
+                      >
+                        <Ionicons name="chatbubble-outline" size={13} color="#FF2D55" />
+                        <Text style={styles.promptCommentText}>Commenter ça</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
             ) : null}
-
           </View>
         </ScrollView>
 
@@ -823,7 +815,7 @@ export default function ProfileDetailScreen() {
 
 const baseStyles = StyleSheet.create({
   page: { flex: 1, backgroundColor: "#FAF8F4" },
-  scroll: { paddingBottom: 190 },
+  scroll: { paddingBottom: 130 },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 },
   loadingText: { color: "#6c757d", fontSize: 12.5 },
   errorBox: { backgroundColor: "#f8d7da", padding: 16, borderRadius: 12, borderWidth: 1, borderColor: "#f5c2c7" },
@@ -836,13 +828,8 @@ const baseStyles = StyleSheet.create({
     height: HERO_HEIGHT,
     backgroundColor: "#1A1A2E",
     overflow: "hidden",
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
   },
-  heroImage: { width: "100%", height: "100%" },
-  heroEmpty: { flex: 1, alignItems: "center", justifyContent: "center" },
-  heroEmptyIcon: { fontSize: 38, color: "#FF2D55" },
-  heroGradient: { position: "absolute", left: 0, right: 0, bottom: 0, height: "40%", width: "100%" },
+  heroEmpty: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#1A1A2E" },
   viewerThumbs: {
     position: "absolute",
     bottom: 90,
@@ -854,8 +841,17 @@ const baseStyles = StyleSheet.create({
   },
   viewerThumb: { width: 40, height: 54, borderRadius: 8, opacity: 0.55, borderWidth: 2, borderColor: "transparent" },
   viewerThumbActive: { opacity: 1, borderColor: "#ff4d6d" },
-  dots: { position: "absolute", top: 10, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 5 },
-  dot: { height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.45)" },
+  dots: {
+    position: "absolute",
+    top: 68,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+  },
+  dot: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.5)" },
   dotActive: { backgroundColor: "#fff" },
 
   topbar: {
@@ -864,17 +860,17 @@ const baseStyles = StyleSheet.create({
     left: 0,
     right: 0,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingTop: 12,
+    paddingBottom: 6,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
-  topbarRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   topbarBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.88)",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(255,255,255,0.92)",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
@@ -883,48 +879,54 @@ const baseStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  topbarGlyph: { color: "#1A1A2E", fontSize: 15 },
-  dotsGlyph: { color: "#1A1A2E", fontSize: 13.5, fontWeight: "700", letterSpacing: 1 },
+  cardHeader: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 4 },
+  cardNameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  cardName: {
+    flexShrink: 1,
+    fontSize: 25,
+    fontWeight: "800",
+    color: "#1A1A2E",
+    letterSpacing: -0.5,
+  },
   verifiedPill: {
-    backgroundColor: "rgba(0,0,0,0.55)",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "#f0fdf4",
+    borderColor: "#bbf7d0",
+    borderWidth: 1,
     borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  verifiedPillText: { color: "#4ade80", fontSize: 10, fontWeight: "700" },
+  verifiedPillText: { color: "#15803d", fontSize: 10.5, fontWeight: "700" },
+  cardCityRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
+  cardCity: { fontSize: 13.5, fontWeight: "500", color: "#6c757d" },
 
-  heroInfo: { position: "absolute", bottom: 16, left: 16, right: 64 },
-  heroName: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#fff",
-    lineHeight: 23,
-    marginBottom: 4,
-    textShadowColor: "rgba(0,0,0,0.4)",
-    textShadowRadius: 4,
+  card: {
+    backgroundColor: "#fff",
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    marginTop: -24,
+    paddingBottom: 10,
+    overflow: "hidden",
   },
-  heroCityRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  pin: { fontSize: 10.5, color: "#FF2D55" },
-  heroCity: { fontSize: 12.5, color: "#fff", opacity: 0.92 },
-
-  card: { backgroundColor: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, marginTop: -16, minHeight: WINDOW_HEIGHT * 0.5 },
   section: { paddingHorizontal: 20, paddingTop: 20 },
-  divider: { height: 1, backgroundColor: "#F0EEE8", marginTop: 16, marginHorizontal: 20 },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 10 },
   sectionLabel: {
-    fontSize: 10.5,
-    fontWeight: "700",
+    fontSize: 11,
+    fontWeight: "800",
     color: "#FF2D55",
-    letterSpacing: 1.5,
-    marginBottom: 12,
+    letterSpacing: 1.2,
     textTransform: "uppercase",
   },
-  bio: { fontSize: 13.5, lineHeight: 21.5, color: "#4a4a4a" },
+  bio: { fontSize: 14.5, lineHeight: 22.5, color: "#4a4a4a" },
 
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     backgroundColor: "#F8F5F0",
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: "#E8E5DF",
@@ -932,54 +934,54 @@ const baseStyles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  chipVerified: { backgroundColor: "#f0fdf4", borderColor: "#bbf7d0" },
-  chipIcon: { fontSize: 11, color: "#FF2D55" },
-  chipText: { fontSize: 12, color: "#2d2d2d" },
+  chipText: { fontSize: 12.5, fontWeight: "500", color: "#2d2d2d" },
 
-  lineRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 8 },
-  lineIcon: { color: "#FF2D55", fontSize: 12.5 },
-  lineText: { fontSize: 12.5, color: "#2d2d2d", flex: 1 },
+  lineRow: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 9 },
+  lineText: { fontSize: 13.5, color: "#2d2d2d", flex: 1 },
 
   tagWrap: { flexDirection: "row", flexWrap: "wrap" },
   tag: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: "#E8E5DF",
     backgroundColor: "#fff",
-    marginRight: 4,
-    marginBottom: 6,
+    marginRight: 6,
+    marginBottom: 7,
   },
   tagPassion: { borderColor: "#ffd8df", backgroundColor: "#fff6f8" },
   tagHobby: { borderColor: "#d7ecff", backgroundColor: "#f5fbff" },
   tagMusic: { borderColor: "#efe2ff", backgroundColor: "#faf7ff" },
-  tagText: { fontSize: 12, fontWeight: "500", color: "#2d2d2d" },
+  tagText: { fontSize: 12.5, fontWeight: "500", color: "#2d2d2d" },
 
-  musicHeading: { width: "100%", marginTop: 10, marginBottom: 6 },
-  musicHeadingText: { fontSize: 10.5, fontWeight: "700", color: "#FF2D55", letterSpacing: 1.2 },
+  musicHeading: { width: "100%", flexDirection: "row", alignItems: "center", gap: 6, marginTop: 8, marginBottom: 8 },
+  musicHeadingText: { fontSize: 11, fontWeight: "800", color: "#FF2D55", letterSpacing: 1.1, textTransform: "uppercase" },
 
   promptCard: {
     backgroundColor: "#FAF8F4",
     borderWidth: 1,
     borderColor: "#E8E5DF",
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 15,
     marginBottom: 10,
   },
-  promptQ: { fontSize: 10.5, color: "#999", marginBottom: 6 },
-  promptA: { fontSize: 12.5, color: "#1A1A2E", lineHeight: 19 },
+  promptQ: { fontSize: 11, fontWeight: "700", color: "#999", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.6 },
+  promptA: { fontSize: 14, color: "#1A1A2E", lineHeight: 21 },
   promptComment: {
-    marginTop: 10,
+    marginTop: 12,
     alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     borderWidth: 1,
     borderColor: "#E8E5DF",
     borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
   },
-  promptCommentText: { fontSize: 11, color: "#FF2D55", fontWeight: "500" },
+  promptCommentText: { fontSize: 12, color: "#FF2D55", fontWeight: "600" },
 
   cardBottom: { height: 24 },
 
@@ -1050,11 +1052,11 @@ const baseStyles = StyleSheet.create({
   },
   circleBadgeText: { fontSize: 10, fontWeight: "700", color: "#FFFFFF" },
   unmatch: { color: "#8e8e93", fontSize: 12, textDecorationLine: "underline" },
-  toastError: { position: "absolute", bottom: 150, left: 20, right: 20, color: "#dc3545", fontSize: 12, textAlign: "center" },
+  toastError: { position: "absolute", bottom: 130, left: 20, right: 20, color: "#dc3545", fontSize: 12, textAlign: "center" },
 
   menu: {
     position: "absolute",
-    top: 74,
+    top: 66,
     right: 16,
     minWidth: 224,
     backgroundColor: "#fff",

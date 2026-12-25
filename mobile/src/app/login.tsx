@@ -80,7 +80,7 @@ export default function LoginScreen() {
         accessory={
           <Pressable
             onPress={() => {
-              void Linking.openURL(`${WEB_BASE}/forgot-password`);
+              void Linking.openURL(`${WEB_BASE}/forgot-password`).catch(() => undefined);
             }}
             hitSlop={8}
             accessibilityRole="link"

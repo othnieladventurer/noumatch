@@ -30,6 +30,7 @@ export default function RightBlock({
   openReportModal, handleBlock,
 }) {
   const [dotsOpen, setDotsOpen] = useState(false);
+  const coeurAvailable = Boolean(coeurLimits?.is_unlimited || coeurLimits?.can_use);
 
   if (!currentProfile) {
     return (
@@ -144,14 +145,14 @@ export default function RightBlock({
             {handleCoeur && (
               <button
                 onClick={handleCoeur}
-                disabled={!coeurLimits?.can_use}
+                disabled={!coeurAvailable}
                 style={{
-                  ...pillBtn(coeurLimits?.can_use ? '#8B30C9' : '#d1d5db', '#fff', { marginBottom: 8 }),
-                  opacity: coeurLimits?.can_use ? 1 : 0.55,
-                  cursor: coeurLimits?.can_use ? 'pointer' : 'not-allowed',
+                  ...pillBtn(coeurAvailable ? '#8B30C9' : '#d1d5db', '#fff', { marginBottom: 8 }),
+                  opacity: coeurAvailable ? 1 : 0.55,
+                  cursor: coeurAvailable ? 'pointer' : 'not-allowed',
                 }}
               >
-                💜 Coup de Coeur {coeurLimits?.can_use ? `(${coeurLimits.remaining})` : '(0)'}
+                💜 Coup de Coeur {coeurLimits?.is_unlimited ? '∞' : coeurAvailable ? `(${coeurLimits?.remaining})` : '(0)'}
               </button>
             )}
           </>

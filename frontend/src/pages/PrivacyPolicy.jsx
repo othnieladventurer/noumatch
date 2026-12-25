@@ -139,7 +139,7 @@ export default function PrivacyPolicy() {
         <div className="container">
           <span className="nm-section-tag">Légal</span>
           <h1 className="nm-legal-hero-title">Politique de confidentialité</h1>
-          <p className="nm-legal-hero-date">Dernière mise à jour : 22 mars 2026</p>
+          <p className="nm-legal-hero-date">Dernière mise à jour : 25 novembre 2026</p>
         </div>
       </div>
 
@@ -148,6 +148,7 @@ export default function PrivacyPolicy() {
           <div className="nm-legal-inner">
             <p className="nm-legal-lead">
               Chez <strong>NouMatch</strong>, votre vie privée et la sécurité de vos données sont notre priorité.
+              NouMatch est un produit d'<strong>InstructSphere LLC</strong>.
               Cette politique explique quelles informations nous collectons, comment nous les utilisons et vos droits en tant qu'utilisateur.
             </p>
 

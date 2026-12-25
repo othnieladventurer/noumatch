@@ -21,7 +21,7 @@ export default function SettingsScreen() {
   const { colors: theme, mode, setMode } = useTheme();
 
   const openLink = (path: string) => {
-    void Linking.openURL(`${SITE}${path}`);
+    void Linking.openURL(`${SITE}${path}`).catch(() => undefined);
   };
 
   return (
@@ -67,7 +67,7 @@ export default function SettingsScreen() {
               onPress={() =>
                 void Linking.openURL(
                   `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("NouMatch — Passage à Premium")}`,
-                )
+                ).catch(() => undefined)
               }
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >

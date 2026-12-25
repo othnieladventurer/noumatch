@@ -90,7 +90,7 @@ export default function Footer() {
           </div>
 
           <div className="nm-footer-bottom">
-            © {new Date().getFullYear()} NouMatch - Des connexions sinceres et respectueuses
+            © {new Date().getFullYear()} InstructSphere LLC. NouMatch est un produit d'InstructSphere LLC. Tous droits réservés.
           </div>
         </div>
       </footer>

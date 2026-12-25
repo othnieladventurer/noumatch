@@ -302,7 +302,7 @@ export default function HomeScreen() {
             ListHeaderComponent={
               <View style={styles.listHeader}>
                 <Text style={[type.h1, styles.listTitle]}>Conversations</Text>
-                <Text style={styles.muted}>
+                <Text style={styles.listSub}>
                   {unread > 0 ? `${unread} message${unread > 1 ? "s" : ""} non lu${unread > 1 ? "s" : ""}` : "À jour"}
                 </Text>
               </View>
@@ -314,7 +314,12 @@ export default function HomeScreen() {
               </View>
             }
             renderItem={({ item }) => (
-              <View style={styles.row}>
+              <Pressable
+                style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                onPress={() => router.push(`/messages?conversation=${item.id}`)}
+                accessibilityRole="button"
+                accessibilityLabel={`Ouvrir la conversation avec ${displayName(item.other_user)}`}
+              >
                 <Avatar profile={item.other_user} />
                 <View style={styles.rowBody}>
                   <View style={styles.rowTop}>
@@ -324,7 +329,7 @@ export default function HomeScreen() {
                     <Text style={styles.rowTime}>{relativeTime(item.last_message?.created_at)}</Text>
                   </View>
                   <Text style={styles.rowText} numberOfLines={1}>
-                    {item.last_message?.content ?? "Démarrer une conversation"}
+                    {item.last_message?.content ?? "Démarrer la conversation"}
                   </Text>
                 </View>
                 {(item.unread_count ?? 0) > 0 ? (
@@ -332,7 +337,7 @@ export default function HomeScreen() {
                     <Text style={styles.badgeText}>{item.unread_count}</Text>
                   </View>
                 ) : null}
-              </View>
+              </Pressable>
             )}
           />
         ) : null}
@@ -503,6 +508,8 @@ const baseStyles = StyleSheet.create({
   flatListEmpty: { flexGrow: 1 },
   listHeader: { marginBottom: spacing.md, gap: 2 },
   listTitle: { marginBottom: 2 },
+  listSub: { fontSize: 12.5, color: colors.muted, textAlign: "left", lineHeight: 18.5 },
+  rowPressed: { opacity: 0.7 },
   row: {
     flexDirection: "row",
     alignItems: "center",

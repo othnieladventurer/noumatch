@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -97,6 +98,19 @@ const chipsOf = (value?: string) =>
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
+
+type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
+
+function SectionLabel({ icon, label }: { icon: IoniconName; label: string }) {
+  const styles = useThemedStyles(baseStyles);
+  const { colors: theme } = useTheme();
+  return (
+    <View style={styles.sectionLabelRow}>
+      <Ionicons name={icon} size={15} color={theme.redText} />
+      <Text style={styles.sectionLabel}>{label}</Text>
+    </View>
+  );
+}
 
 /**
  * Port of frontend/src/pages/Profile.jsx — gallery, inline editor, photo manager,
@@ -350,17 +364,17 @@ export default function MyProfileScreen() {
                   setPhotoModalOpen(true);
                 }}
               >
-                <Image source={{ uri: currentPhoto }} style={styles.mainPhoto} resizeMode="contain" />
+                <Image source={{ uri: currentPhoto }} style={styles.mainPhoto} resizeMode="cover" />
               </Pressable>
             ) : null}
 
-            <Pressable style={styles.backBtn} onPress={() => router.back()} accessibilityLabel="Retour">
-              <Text style={styles.backGlyph}>←</Text>
+            <Pressable style={[styles.topbarBtn, styles.backBtn]} onPress={() => router.back()} accessibilityLabel="Retour">
+              <Ionicons name="chevron-back" size={22} color="#1A1A2E" />
             </Pressable>
 
             {!editing ? (
-              <Pressable style={styles.editBtn} onPress={() => setEditing(true)} accessibilityLabel="Modifier">
-                <Text style={styles.editGlyph}>✎</Text>
+              <Pressable style={[styles.topbarBtn, styles.editBtn]} onPress={() => setEditing(true)} accessibilityLabel="Modifier">
+                <Ionicons name="pencil" size={19} color="#1A1A2E" />
               </Pressable>
             ) : (
               <Pressable
@@ -368,130 +382,89 @@ export default function MyProfileScreen() {
                 onPress={() => void handleSave()}
                 disabled={saving}
               >
-                <Text style={styles.saveBtnText}>{saving ? "Saving..." : "💾 Save"}</Text>
+                <Ionicons name="checkmark" size={17} color="#fff" />
+                <Text style={styles.saveBtnText}>{saving ? "Enregistrement..." : "Enregistrer"}</Text>
               </Pressable>
             )}
 
-            {!editing && gallery.length > 1 ? (
-              <View style={styles.photoCount}>
-                <Text style={styles.photoCountText}>
-                  🖼 {activePhoto + 1} / {gallery.length}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* Small chevrons only — the rest of the photo stays tappable so it
-                opens the full-screen viewer. */}
-            {!editing && gallery.length > 1 ? (
-              <>
-                <Pressable
-                  style={[styles.photoNavBtn, { left: 20 }]}
-                  hitSlop={10}
-                  onPress={() => setActivePhoto((prev) => (prev - 1 + gallery.length) % gallery.length)}
-                >
-                  <Text style={styles.photoNavGlyph}>‹</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.photoNavBtn, { right: 20 }]}
-                  hitSlop={10}
-                  onPress={() => setActivePhoto((prev) => (prev + 1) % gallery.length)}
-                >
-                  <Text style={styles.photoNavGlyph}>›</Text>
-                </Pressable>
-              </>
-            ) : null}
-
-            {!editing && gallery.length > 1 ? (
-              <View style={styles.indicators}>
+            {gallery.length > 1 ? (
+              <View style={styles.dots} pointerEvents="box-none">
                 {gallery.map((_, index) => (
                   <Pressable
                     key={index}
                     onPress={() => setActivePhoto(index)}
-                    style={[styles.indicator, { width: index === activePhoto ? 45 : 30 }, index === activePhoto && styles.indicatorActive]}
+                    hitSlop={8}
+                    style={[
+                      styles.dot,
+                      { width: index === activePhoto ? 22 : 8 },
+                      index === activePhoto && styles.dotActive,
+                    ]}
                   />
                 ))}
               </View>
             ) : null}
 
-            {!editing && gallery.length > 1 ? (
-              <View style={styles.thumbStrip}>
-                {gallery.map((uri, index) => (
-                  <Pressable key={index} onPress={() => setActivePhoto(index)}>
-                    <Image source={{ uri }} style={[styles.thumb, index === activePhoto && styles.thumbActive]} />
-                  </Pressable>
-                ))}
-              </View>
+            {editing ? (
+              <Pressable style={styles.miniUpload} onPress={() => void pickMainPhoto()}>
+                <Ionicons name="camera" size={15} color="#FF2D55" />
+                <Text style={styles.miniUploadText}>Changer la photo principale</Text>
+              </Pressable>
             ) : null}
-
-            <View style={styles.overlay}>
-              <Text style={styles.galleryName}>
-                {displayName(profile ?? (user as unknown as UserProfile))}
-                <Text style={styles.galleryAge}>{age ? `, ${age}` : ""}</Text>
-              </Text>
-              {profile?.location ? <Text style={styles.galleryLocation}>📍 {profile.location}</Text> : null}
-
-              {editing ? (
-                <Pressable style={styles.miniUpload} onPress={() => void pickMainPhoto()}>
-                  <Text style={styles.miniUploadText}>📷 Change Main Photo</Text>
-                </Pressable>
-              ) : null}
-            </View>
           </View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {success ? (
             <View style={styles.successBanner}>
-              <Text style={styles.successText}>✓ Profile updated successfully!</Text>
+              <Text style={styles.successText}>✓ Profil mis à jour !</Text>
             </View>
           ) : null}
 
           <View style={styles.content}>
-            {editing ? (
-              <View style={styles.banner}>
-                <View style={styles.bannerIcon}>
-                  <Text style={{ fontSize: 18, color: "#ffccd5" }}>✨</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bannerTitle}>Make your profile feel complete</Text>
-                  <Text style={styles.bannerText}>
-                    Update the details people see first, then save once everything looks right.
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-
-            <View style={[styles.section, { paddingTop: 12, paddingBottom: 0, borderBottomWidth: 0 }]}>
-              <View style={{ alignItems: "flex-end" }}>
+            {/* Name lives on the card, like the profile detail screen. */}
+            <View style={styles.cardHeader}>
+              <View style={styles.cardNameRow}>
+                <Text style={styles.cardName} numberOfLines={1}>
+                  {displayName(profile ?? (user as unknown as UserProfile))}
+                  {age ? `, ${age}` : ""}
+                </Text>
                 {profile?.is_verified ? (
-                  <View style={[styles.verification, styles.verifiedBadge]}>
-                    <Text style={[styles.verificationText, { color: "#155724" }]}>✓ Compte vérifié</Text>
+                  <View style={styles.verifiedPill}>
+                    <Ionicons name="checkmark-circle" size={14} color={colors.success} />
+                    <Text style={styles.verifiedPillText}>Vérifié</Text>
                   </View>
                 ) : (
-                  <View style={[styles.verification, styles.unverifiedBadge]}>
-                    <Text style={[styles.verificationText, { color: "#721c24" }]}>🕒 Non vérifié</Text>
+                  <View style={styles.unverifiedPill}>
+                    <Ionicons name="time-outline" size={13} color={colors.muted} />
+                    <Text style={styles.unverifiedPillText}>Non vérifié</Text>
                   </View>
                 )}
               </View>
+              {profile?.location ? (
+                <View style={styles.cardCityRow}>
+                  <Ionicons name="location" size={14} color={colors.redText} />
+                  <Text style={styles.cardCity}>{profile.location}</Text>
+                </View>
+              ) : null}
             </View>
+
+            <View style={styles.divider} />
 
             {/* À propos de toi */}
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>♥ À propos de toi</Text>
+              <SectionLabel icon="heart" label="À propos de toi" />
 
               {!editing ? (
                 <>
-                  <View style={styles.aboutText}>
-                    <Text style={styles.aboutBody}>
-                      <Text style={{ color: "#ff4d6d", opacity: 0.5 }}>“ </Text>
-                      {profile?.bio || "Tu n'as pas encore ajouté de bio"}
-                      <Text style={{ color: "#ff4d6d", opacity: 0.5 }}> ”</Text>
-                    </Text>
-                  </View>
+                  <Text style={styles.bio}>{profile?.bio || "Tu n’as pas encore ajouté de bio."}</Text>
 
                   <View style={styles.infoChips}>
                     {profile?.gender ? (
                       <View style={styles.infoChip}>
-                        <Text style={styles.infoChipIcon}>⚥</Text>
+                        <Ionicons
+                          name={profile.gender === "male" ? "male" : profile.gender === "female" ? "female" : "person-outline"}
+                          size={13}
+                          color={colors.redText}
+                        />
                         <Text style={styles.infoChipText}>
                           {profile.gender === "male" ? "Homme" : profile.gender === "female" ? "Femme" : profile.gender}
                         </Text>
@@ -499,14 +472,14 @@ export default function MyProfileScreen() {
                     ) : null}
                     {profile?.height ? (
                       <View style={styles.infoChip}>
-                        <Text style={styles.infoChipIcon}>📏</Text>
+                        <Ionicons name="resize-outline" size={13} color={colors.redText} />
                         <Text style={styles.infoChipText}>{profile.height} cm</Text>
                       </View>
                     ) : null}
                     {age ? (
                       <View style={styles.infoChip}>
-                        <Text style={styles.infoChipIcon}>🎂</Text>
-                        <Text style={styles.infoChipText}>{age} years</Text>
+                        <Ionicons name="calendar-outline" size={13} color={colors.redText} />
+                        <Text style={styles.infoChipText}>{age} ans</Text>
                       </View>
                     ) : null}
                   </View>
@@ -517,14 +490,14 @@ export default function MyProfileScreen() {
                     <View style={styles.labelRow}>
                       <Text style={styles.label}>Bio</Text>
                       <Pressable onPress={() => setField("bio", "")}>
-                        <Text style={styles.clearBio}>Clear bio</Text>
+                        <Text style={styles.clearBio}>Effacer la bio</Text>
                       </Pressable>
                     </View>
                     <TextInput
                       value={form.bio}
                       onChangeText={(value) => setField("bio", value)}
                       multiline
-                      placeholder="Tell others about yourself..."
+                      placeholder="Parle de toi..."
                       placeholderTextColor={colors.placeholder}
                       style={[styles.input, styles.inputArea]}
                     />
@@ -532,33 +505,33 @@ export default function MyProfileScreen() {
 
                   <View style={styles.twoCols}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.label}>First Name</Text>
+                      <Text style={styles.label}>Prénom</Text>
                       <TextInput value={form.first_name} onChangeText={(v) => setField("first_name", v)} style={styles.input} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.label}>Last Name</Text>
+                      <Text style={styles.label}>Nom</Text>
                       <TextInput value={form.last_name} onChangeText={(v) => setField("last_name", v)} style={styles.input} />
                     </View>
                   </View>
 
                   <View style={styles.twoCols}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.label}>Birth Date</Text>
+                      <Text style={styles.label}>Date de naissance</Text>
                       <TextInput
                         value={form.birth_date}
                         onChangeText={(v) => setField("birth_date", v)}
-                        placeholder="YYYY-MM-DD"
+                        placeholder="AAAA-MM-JJ"
                         placeholderTextColor={colors.placeholder}
                         style={styles.input}
                       />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.label}>Height (cm)</Text>
+                      <Text style={styles.label}>Taille (cm)</Text>
                       <TextInput
                         value={form.height}
                         onChangeText={(v) => setField("height", v.replace(/[^0-9]/g, ""))}
                         keyboardType="number-pad"
-                        placeholder="e.g. 175"
+                        placeholder="ex. 175"
                         placeholderTextColor={colors.placeholder}
                         style={styles.input}
                       />
@@ -566,12 +539,12 @@ export default function MyProfileScreen() {
                   </View>
 
                   <View>
-                    <Text style={styles.label}>Gender</Text>
+                    <Text style={styles.label}>Genre</Text>
                     <View style={{ flexDirection: "row", gap: 8 }}>
                       {[
-                        { value: "male", label: "Male" },
-                        { value: "female", label: "Female" },
-                        { value: "other", label: "Other" },
+                        { value: "male", label: "Homme" },
+                        { value: "female", label: "Femme" },
+                        { value: "other", label: "Autre" },
                       ].map((option) => (
                         <Pressable
                           key={option.value}
@@ -587,11 +560,11 @@ export default function MyProfileScreen() {
                   </View>
 
                   <View>
-                    <Text style={styles.label}>Location</Text>
+                    <Text style={styles.label}>Ville</Text>
                     <TextInput
                       value={form.location}
                       onChangeText={(v) => setField("location", v)}
-                      placeholder="City, Country"
+                      placeholder="Ville, pays"
                       placeholderTextColor={colors.placeholder}
                       style={styles.input}
                     />
@@ -600,15 +573,17 @@ export default function MyProfileScreen() {
               )}
             </View>
 
-            {/* Your Photos */}
+            {/* Tes photos */}
             {!editing ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>🖼 Your Photos ({photos.length}/10)</Text>
+              <>
+                <View style={styles.divider} />
+                <View style={styles.section}>
+                  <SectionLabel icon="images-outline" label={`Tes photos (${photos.length}/10)`} />
 
                 {uploading ? (
                   <View style={{ alignItems: "center", paddingVertical: 12 }}>
                     <ActivityIndicator color={colors.red} />
-                    <Text style={{ marginTop: 8, color: "#6c757d" }}>Uploading photos...</Text>
+                    <Text style={{ marginTop: 8, color: "#6c757d" }}>Envoi des photos...</Text>
                   </View>
                 ) : null}
 
@@ -620,11 +595,19 @@ export default function MyProfileScreen() {
                       <View key={photo.id} style={styles.galleryItem}>
                         <Image source={{ uri }} style={styles.galleryItemImage} />
                         <View style={styles.galleryItemActions}>
-                          <Pressable style={styles.galleryItemBtn} onPress={() => void handleSetMain(photo)}>
-                            <Text style={styles.galleryItemMainText}>★ Main</Text>
+                          <Pressable
+                            style={styles.galleryItemBtn}
+                            onPress={() => void handleSetMain(photo)}
+                            accessibilityLabel="Définir comme photo principale"
+                          >
+                            <Ionicons name="star" size={14} color="#FF2D55" />
                           </Pressable>
-                          <Pressable style={styles.galleryItemBtn} onPress={() => setPhotoToDelete(photo)}>
-                            <Text style={styles.galleryItemDeleteText}>🗑 Delete</Text>
+                          <Pressable
+                            style={styles.galleryItemBtn}
+                            onPress={() => setPhotoToDelete(photo)}
+                            accessibilityLabel="Supprimer la photo"
+                          >
+                            <Ionicons name="trash-outline" size={14} color="#dc3545" />
                           </Pressable>
                         </View>
                       </View>
@@ -633,70 +616,76 @@ export default function MyProfileScreen() {
 
                   {photos.length < 10 ? (
                     <Pressable style={styles.uploadPlaceholder} onPress={() => void uploadPhotos()}>
-                      <Text style={{ fontSize: 18, color: "#6c757d" }}>⤴</Text>
-                      <Text style={styles.uploadLabel}>Upload</Text>
-                      <Text style={styles.uploadLeft}>{10 - photos.length} left</Text>
+                      <Ionicons name="add" size={22} color="#FF2D55" />
+                      <Text style={styles.uploadLabel}>Ajouter</Text>
+                      <Text style={styles.uploadLeft}>{10 - photos.length} restantes</Text>
                     </Pressable>
                   ) : null}
                 </View>
-              </View>
+                </View>
+              </>
             ) : null}
 
-            {/* Work & Education */}
+            {/* Travail & études */}
             {profile?.career || profile?.education || editing ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>💼 Work &amp; Education</Text>
+              <>
+                <View style={styles.divider} />
+                <View style={styles.section}>
+                  <SectionLabel icon="briefcase-outline" label="Travail & études" />
                 {!editing ? (
-                  <View style={{ gap: 12 }}>
+                  <View style={{ gap: 9 }}>
                     {profile?.career ? (
-                      <View style={styles.professionalCard}>
-                        <Text style={styles.professionalLabel}>Career</Text>
-                        <Text style={styles.professionalValue}>💼 {profile.career}</Text>
+                      <View style={styles.lineRow}>
+                        <Ionicons name="briefcase-outline" size={15} color={colors.redText} />
+                        <Text style={styles.lineText}>{profile.career}</Text>
                       </View>
                     ) : null}
                     {profile?.education ? (
-                      <View style={styles.professionalCard}>
-                        <Text style={styles.professionalLabel}>Education</Text>
-                        <Text style={styles.professionalValue}>🎓 {profile.education}</Text>
+                      <View style={styles.lineRow}>
+                        <Ionicons name="school-outline" size={15} color={colors.redText} />
+                        <Text style={styles.lineText}>{profile.education}</Text>
                       </View>
                     ) : null}
                   </View>
                 ) : (
                   <View style={{ gap: 12 }}>
                     <View>
-                      <Text style={styles.label}>Career</Text>
+                      <Text style={styles.label}>Métier</Text>
                       <TextInput
                         value={form.career}
                         onChangeText={(v) => setField("career", v)}
-                        placeholder="e.g. Software Engineer"
+                        placeholder="ex. Développeur"
                         placeholderTextColor={colors.placeholder}
                         style={styles.input}
                       />
                     </View>
                     <View>
-                      <Text style={styles.label}>Education</Text>
+                      <Text style={styles.label}>Études</Text>
                       <TextInput
                         value={form.education}
                         onChangeText={(v) => setField("education", v)}
-                        placeholder="e.g. University of Example"
+                        placeholder="ex. Université"
                         placeholderTextColor={colors.placeholder}
                         style={styles.input}
                       />
                     </View>
                   </View>
                 )}
-              </View>
+                </View>
+              </>
             ) : null}
 
-            {/* Interests & Vibes */}
+            {/* Centres d’intérêt */}
             {profile?.passions || profile?.hobbies || profile?.favorite_music || editing ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>★ Interests &amp; Vibes</Text>
+              <>
+                <View style={styles.divider} />
+                <View style={styles.section}>
+                  <SectionLabel icon="sparkles-outline" label="Centres d’intérêt" />
                 {!editing ? (
                   <>
                     {profile?.passions ? (
                       <View style={{ marginBottom: 12 }}>
-                        <Text style={styles.interestHeading}>🔥 Passions</Text>
+                        <Text style={styles.interestHeading}>Passions</Text>
                         <View style={styles.interestTags}>
                           {chipsOf(profile.passions).map((item, index) => (
                             <View key={index} style={[styles.interestTag, styles.passionTag]}>
@@ -708,7 +697,7 @@ export default function MyProfileScreen() {
                     ) : null}
                     {profile?.hobbies ? (
                       <View style={{ marginBottom: 12 }}>
-                        <Text style={styles.interestHeading}>✏️ Hobbies</Text>
+                        <Text style={styles.interestHeading}>Loisirs</Text>
                         <View style={styles.interestTags}>
                           {chipsOf(profile.hobbies).map((item, index) => (
                             <View key={index} style={[styles.interestTag, styles.hobbyTag]}>
@@ -720,7 +709,7 @@ export default function MyProfileScreen() {
                     ) : null}
                     {profile?.favorite_music ? (
                       <View style={{ marginBottom: 8 }}>
-                        <Text style={styles.interestHeading}>🎵 Music Vibes</Text>
+                        <Text style={styles.interestHeading}>Ambiance musicale</Text>
                         <View style={styles.interestTags}>
                           {chipsOf(profile.favorite_music).map((item, index) => (
                             <View key={index} style={[styles.interestTag, styles.musicTag]}>
@@ -740,25 +729,27 @@ export default function MyProfileScreen() {
                       tagStyle={styles.passionTag}
                     />
                     <EditableInterests
-                      label="Hobbies"
+                      label="Loisirs"
                       value={form.hobbies}
                       onChange={(v) => setField("hobbies", v)}
                       tagStyle={styles.hobbyTag}
                     />
                     <EditableInterests
-                      label="Favorite Music"
+                      label="Musique préférée"
                       value={form.favorite_music}
                       onChange={(v) => setField("favorite_music", v)}
                       tagStyle={styles.musicTag}
                     />
                   </View>
                 )}
-              </View>
+                </View>
+              </>
             ) : null}
 
             {/* Prompts */}
+            <View style={styles.divider} />
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>💬 Partage quelque chose sur toi</Text>
+              <SectionLabel icon="chatbubble-ellipses-outline" label="Partage quelque chose sur toi" />
               <Text style={styles.promptHelp}>
                 Choisis jusqu'à 3 questions et réponds-y. Elles apparaîtront sur ton profil.
               </Text>
@@ -816,16 +807,17 @@ export default function MyProfileScreen() {
               ) : null}
             </View>
 
-            {/* Account control */}
+            {/* Compte */}
+            <View style={styles.divider} />
             <View style={styles.section}>
-              <Text style={[styles.sectionTitle, { color: "#d63354" }]}>🛡 Account Control</Text>
+              <SectionLabel icon="shield-checkmark-outline" label="Compte" />
               <View style={styles.accountBox}>
-                <Text style={{ fontWeight: "700", fontSize: 14, color: "#212529" }}>Delete account</Text>
-                <Text style={{ color: "#6c757d", lineHeight: 19.5, marginTop: 4 }}>
-                  Remove your account and its related data if you no longer want to use NouMatch.
+                <Text style={styles.accountTitle}>Supprimer le compte</Text>
+                <Text style={styles.accountText}>
+                  Supprime ton compte et ses données si tu ne veux plus utiliser NouMatch.
                 </Text>
                 <Pressable style={styles.deleteAccountBtn} onPress={() => setDeleteAccountOpen(true)}>
-                  <Text style={styles.deleteAccountText}>Delete my account</Text>
+                  <Text style={styles.deleteAccountText}>Supprimer mon compte</Text>
                 </Pressable>
               </View>
             </View>
@@ -838,7 +830,7 @@ export default function MyProfileScreen() {
                     onPress={() => void handleSave()}
                     disabled={saving}
                   >
-                    <Text style={styles.actionPrimaryText}>{saving ? "Saving..." : "💾 Save Changes"}</Text>
+                    <Text style={styles.actionPrimaryText}>{saving ? "Enregistrement..." : "Enregistrer"}</Text>
                   </Pressable>
                   <Pressable
                     style={[styles.actionBtn, styles.actionSecondary]}
@@ -849,19 +841,19 @@ export default function MyProfileScreen() {
                     }}
                     disabled={saving}
                   >
-                    <Text style={styles.actionSecondaryText}>✕ Cancel</Text>
+                    <Text style={styles.actionSecondaryText}>Annuler</Text>
                   </Pressable>
                 </>
               ) : (
                 <Pressable style={[styles.actionBtn, styles.actionPrimary]} onPress={() => setEditing(true)}>
-                  <Text style={styles.actionPrimaryText}>✎ Edit Profile</Text>
+                  <Text style={styles.actionPrimaryText}>Modifier le profil</Text>
                 </Pressable>
               )}
             </View>
 
             <Text style={styles.memberSince}>
-              ♥ Member since{" "}
-              {profile?.date_joined ? new Date(profile.date_joined).toLocaleDateString() : "recently"}
+              Membre depuis{" "}
+              {profile?.date_joined ? new Date(profile.date_joined).toLocaleDateString("fr-FR") : "récemment"}
             </Text>
           </View>
         </ScrollView>
@@ -937,14 +929,14 @@ export default function MyProfileScreen() {
               <View style={styles.dialogIcon}>
                 <Text style={{ fontSize: 24, color: "#ff4d6d" }}>🗑</Text>
               </View>
-              <Text style={styles.dialogTitle}>Delete this photo?</Text>
-              <Text style={styles.dialogText}>This will remove the photo from your profile gallery.</Text>
+              <Text style={styles.dialogTitle}>Supprimer cette photo ?</Text>
+              <Text style={styles.dialogText}>Cette photo sera retirée de ta galerie.</Text>
               <View style={styles.dialogActions}>
                 <Pressable style={[styles.dialogBtn, styles.dialogCancel]} onPress={() => setPhotoToDelete(null)}>
-                  <Text style={{ fontWeight: "600" }}>Cancel</Text>
+                  <Text style={{ fontWeight: "600" }}>Annuler</Text>
                 </Pressable>
                 <Pressable style={[styles.dialogBtn, styles.dialogDelete]} onPress={() => void confirmDeletePhoto()}>
-                  <Text style={{ color: "#fff", fontWeight: "700" }}>Delete</Text>
+                  <Text style={{ color: "#fff", fontWeight: "700" }}>Supprimer</Text>
                 </Pressable>
               </View>
             </Pressable>
@@ -960,13 +952,13 @@ export default function MyProfileScreen() {
         >
           <Pressable style={styles.dialogScrim} onPress={() => setDeleteAccountOpen(false)}>
             <Pressable style={styles.dialog} onPress={() => undefined}>
-              <Text style={styles.dialogTitle}>Delete your account?</Text>
+              <Text style={styles.dialogTitle}>Supprimer ton compte ?</Text>
               <Text style={styles.dialogText}>
-                This permanently removes your profile, photos and matches. This cannot be undone.
+                Ton profil, tes photos et tes matchs seront supprimés définitivement. Cette action est irréversible.
               </Text>
               <View style={styles.dialogActions}>
                 <Pressable style={[styles.dialogBtn, styles.dialogCancel]} onPress={() => setDeleteAccountOpen(false)}>
-                  <Text style={{ fontWeight: "600" }}>Cancel</Text>
+                  <Text style={{ fontWeight: "600" }}>Annuler</Text>
                 </Pressable>
                 <Pressable
                   style={[styles.dialogBtn, styles.dialogDelete, deletingAccount && { opacity: 0.6 }]}
@@ -974,7 +966,7 @@ export default function MyProfileScreen() {
                   disabled={deletingAccount}
                 >
                   <Text style={{ color: "#fff", fontWeight: "700" }}>
-                    {deletingAccount ? "Deleting..." : "Delete my account"}
+                    {deletingAccount ? "Suppression..." : "Supprimer mon compte"}
                   </Text>
                 </Pressable>
               </View>
@@ -1006,7 +998,7 @@ function EditableInterests({
       <TextInput
         value={value}
         onChangeText={onChange}
-        placeholder="Separate with commas"
+        placeholder="Séparer par des virgules"
         placeholderTextColor={colors.placeholder}
         style={styles.input}
       />
@@ -1032,221 +1024,168 @@ const baseStyles = StyleSheet.create({
   gallery: {
     width: "100%",
     height: GALLERY_HEIGHT,
-    backgroundColor: "#111",
+    backgroundColor: "#1A1A2E",
     overflow: "hidden",
-    // Separates the photo from the white navbar instead of touching it.
-    marginTop: 8,
   },
   mainPhoto: { width: "100%", height: "100%" },
 
-  backBtn: {
+  topbarBtn: {
     position: "absolute",
-    top: 20,
-    left: 20,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    top: 12,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: "rgba(255,255,255,0.92)",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
-  backGlyph: { color: "#ff4d6d", fontSize: 16 },
-  editBtn: {
-    position: "absolute",
-    top: 20,
-    right: 20,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "rgba(255,255,255,0.92)",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
-  editGlyph: { color: "#ff4d6d", fontSize: 15 },
+  backBtn: { left: 16 },
+  editBtn: { right: 16 },
   saveBtn: {
     position: "absolute",
-    top: 20,
-    right: 20,
-    height: 44,
-    borderRadius: 22,
+    top: 12,
+    right: 16,
+    height: 42,
+    borderRadius: 21,
     paddingHorizontal: 16,
-    backgroundColor: "#ff4d6d",
+    flexDirection: "row",
+    gap: 6,
+    backgroundColor: "#FF2D55",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   saveBtnText: { color: "#fff", fontWeight: "700", fontSize: 12.5 },
 
-  photoCount: {
+  dots: {
     position: "absolute",
-    top: 20,
-    right: 80,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 30,
-  },
-  photoCountText: { color: "#fff", fontSize: 12.5, fontWeight: "500" },
-
-  photoNavBtn: {
-    position: "absolute",
-    top: "50%",
-    marginTop: -22,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#ff4d6d",
+    top: 68,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
     alignItems: "center",
-    justifyContent: "center",
-    opacity: 0.95,
+    gap: 6,
   },
-  photoNavGlyph: { color: "#fff", fontSize: 19 },
+  dot: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.5)" },
+  dotActive: { backgroundColor: "#fff" },
 
-  indicators: {
-    position: "absolute",
-    bottom: 80,
-    left: 0,
-    right: 0,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 20,
-  },
-  indicator: { height: 4, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.4)" },
-  indicatorActive: { backgroundColor: "#ff4d6d" },
-
-  thumbStrip: {
-    position: "absolute",
-    bottom: 20,
-    alignSelf: "center",
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    borderRadius: 30,
-  },
-  thumb: { width: 40, height: 40, borderRadius: 8, opacity: 0.7, borderWidth: 2, borderColor: "transparent" },
-  thumbActive: { opacity: 1, borderColor: "#ff4d6d" },
-
-  overlay: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingTop: 40,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    backgroundColor: "rgba(0,0,0,0.35)",
-  },
-  galleryName: { fontSize: 26, fontWeight: "700", color: "#fff", letterSpacing: -0.5 },
-  galleryAge: { fontSize: 18, fontWeight: "400", opacity: 0.9 },
-  galleryLocation: { fontSize: 12.5, color: "#fff", opacity: 0.9, marginTop: 4 },
   miniUpload: {
-    marginTop: 16,
-    alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.94)",
+    position: "absolute",
+    left: 20,
+    bottom: 44,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.95)",
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 999,
   },
-  miniUploadText: { color: "#ff3355", fontWeight: "800", fontSize: 12 },
+  miniUploadText: { color: "#FF2D55", fontWeight: "700", fontSize: 12.5 },
 
-  content: { backgroundColor: "#fff", borderTopLeftRadius: 30, borderTopRightRadius: 30, marginTop: -30 },
-  section: { padding: 18, borderBottomWidth: 1, borderBottomColor: "#f0f0f0" },
-  sectionTitle: { fontSize: 16, fontWeight: "800", color: "#201b1d", marginBottom: 16, letterSpacing: -0.4 },
-
-  banner: {
+  content: { backgroundColor: "#fff", borderTopLeftRadius: 26, borderTopRightRadius: 26, marginTop: -24, paddingBottom: 8, overflow: "hidden" },
+  cardHeader: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 4 },
+  cardNameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  cardName: { flexShrink: 1, fontSize: 25, fontWeight: "800", color: "#1A1A2E", letterSpacing: -0.5 },
+  verifiedPill: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 16,
-    margin: 18,
-    marginBottom: 4,
-    padding: 18,
-    borderRadius: 26,
-    backgroundColor: "#1b1218",
-  },
-  bannerIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.14)",
     alignItems: "center",
-    justifyContent: "center",
+    gap: 3,
+    backgroundColor: "#f0fdf4",
+    borderColor: "#bbf7d0",
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
   },
-  bannerTitle: { color: "#fff", fontSize: 16, fontWeight: "800", letterSpacing: -0.4, marginBottom: 4 },
-  bannerText: { color: "rgba(255,255,255,0.76)", fontSize: 12.5 },
+  verifiedPillText: { color: "#15803d", fontSize: 10.5, fontWeight: "700" },
+  unverifiedPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    backgroundColor: "#f8f9fa",
+    borderColor: "#e9ecef",
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  unverifiedPillText: { color: "#6c757d", fontSize: 10.5, fontWeight: "700" },
+  cardCityRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
+  cardCity: { fontSize: 13.5, fontWeight: "500", color: "#6c757d" },
 
-  verification: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 30 },
-  verifiedBadge: { backgroundColor: "#d4edda" },
-  unverifiedBadge: { backgroundColor: "#f8d7da" },
-  verificationText: { fontSize: 12, fontWeight: "600" },
+  divider: { height: 1, backgroundColor: "#F0EEE8", marginTop: 20, marginHorizontal: 20 },
+  section: { paddingHorizontal: 20, paddingTop: 20 },
+  sectionLabelRow: { flexDirection: "row", alignItems: "center", gap: 7, marginBottom: 10 },
+  sectionLabel: { fontSize: 11, fontWeight: "800", color: "#FF2D55", letterSpacing: 1.2, textTransform: "uppercase" },
+  bio: { fontSize: 14.5, lineHeight: 22.5, color: "#4a4a4a" },
+  lineRow: { flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 9 },
+  lineText: { fontSize: 13.5, color: "#2d2d2d", flex: 1 },
 
-  aboutText: { backgroundColor: "#f8f9fa", padding: 20, borderRadius: 16 },
-  aboutBody: { fontSize: 13.5, lineHeight: 21.5, color: "#4a4a4a" },
   infoChips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 16 },
   infoChip: {
-    backgroundColor: "#f8f9fa",
-    paddingHorizontal: 16,
+    backgroundColor: "#F8F5F0",
+    paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 30,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: "#e9ecef",
+    borderColor: "#E8E5DF",
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
   },
-  infoChipIcon: { color: "#ff4d6d", fontSize: 11 },
-  infoChipText: { color: "#2d2d2d", fontSize: 12.5 },
+  infoChipText: { color: "#2d2d2d", fontSize: 12.5, fontWeight: "500" },
 
-  labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 6 },
-  label: { fontSize: 12.5, fontWeight: "800", marginBottom: 6, color: "#31272b" },
+  labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 7 },
+  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", marginBottom: 7, color: "#475467" },
   clearBio: { color: "#dc3545", fontWeight: "600", fontSize: 12 },
   input: {
     width: "100%",
+    minHeight: 48,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: "#f0cfd7",
-    borderRadius: 16,
-    fontSize: 13.5,
-    color: "#212529",
+    paddingVertical: 11,
+    borderWidth: 1.5,
+    borderColor: "#EAE4E1",
+    borderRadius: 14,
+    fontSize: 14,
+    color: "#101D3A",
     backgroundColor: "#fff",
   },
-  inputArea: { minHeight: 80, textAlignVertical: "top" },
+  inputArea: { minHeight: 96, textAlignVertical: "top" },
   twoCols: { flexDirection: "row", gap: 12 },
-  genderChip: { flex: 1, paddingVertical: 11, borderRadius: 16, borderWidth: 1, borderColor: "#f0cfd7", alignItems: "center" },
-  genderChipActive: { backgroundColor: "#ff4d6d", borderColor: "#ff4d6d" },
-  genderText: { fontSize: 12.5, color: "#31272b" },
+  genderChip: { flex: 1, paddingVertical: 11, borderRadius: 14, borderWidth: 1.5, borderColor: "#EAE4E1", alignItems: "center", backgroundColor: "#fff" },
+  genderChipActive: { backgroundColor: "#FF2D55", borderColor: "#FF2D55" },
+  genderText: { fontSize: 13.5, fontWeight: "600", color: "#475467" },
 
   photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  galleryItem: { width: "30%", aspectRatio: 1, borderRadius: 20, overflow: "hidden", backgroundColor: "#f8f9fa" },
+  galleryItem: { width: "30%", aspectRatio: 1, borderRadius: 18, overflow: "hidden", backgroundColor: "#f8f9fa" },
   galleryItemImage: { width: "100%", height: "100%" },
-  galleryItemActions: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 6, justifyContent: "center", padding: 6 },
-  galleryItemBtn: { backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
-  galleryItemMainText: { fontSize: 10.5, fontWeight: "700", color: "#ff4d6d" },
-  galleryItemDeleteText: { fontSize: 10.5, fontWeight: "700", color: "#dc3545" },
+  galleryItemActions: { position: "absolute", top: 6, right: 6, flexDirection: "row", gap: 6 },
+  galleryItemBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.94)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   uploadPlaceholder: {
     width: "30%",
     aspectRatio: 1,
     borderWidth: 2,
     borderStyle: "dashed",
     borderColor: "#ffc4d0",
-    borderRadius: 20,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
@@ -1255,11 +1194,14 @@ const baseStyles = StyleSheet.create({
   uploadLabel: { fontSize: 12, color: "#6c757d" },
   uploadLeft: { fontSize: 10.5, color: "#adb5bd" },
 
-  professionalCard: { backgroundColor: "#f8f9fa", padding: 16, borderRadius: 16, borderWidth: 1, borderColor: "#e9ecef" },
-  professionalLabel: { fontSize: 11, color: "#6c757d", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 },
-  professionalValue: { fontSize: 14, fontWeight: "500", color: "#2d2d2d" },
-
-  interestHeading: { fontSize: 12.5, fontWeight: "600", color: "#4a4a4a", marginBottom: 8 },
+  interestHeading: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#FF2D55",
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+    marginBottom: 8,
+  },
   interestTags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   interestTag: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 30, borderWidth: 1, borderColor: "#e9ecef", backgroundColor: "#f8f9fa" },
   passionTag: { borderColor: "#ffd8df", backgroundColor: "#fff6f8" },
@@ -1269,8 +1211,8 @@ const baseStyles = StyleSheet.create({
   previewBox: { marginTop: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderStyle: "dashed", borderColor: "#e5e7eb", backgroundColor: "#fafafa" },
 
   promptHelp: { fontSize: 12, color: "#999", marginBottom: 16 },
-  promptCard: { backgroundColor: "#FAF8F4", borderWidth: 1, borderColor: "#E8E5DF", borderRadius: 12, padding: 14 },
-  promptQuestion: { fontSize: 11, color: "#999", marginBottom: 6 },
+  promptCard: { backgroundColor: "#FAF8F4", borderWidth: 1, borderColor: "#E8E5DF", borderRadius: 16, padding: 15 },
+  promptQuestion: { fontSize: 11, fontWeight: "700", color: "#999", marginBottom: 6, textTransform: "uppercase", letterSpacing: 0.6 },
   promptInput: { fontSize: 12.5, color: "#1A1A2E", minHeight: 40, textAlignVertical: "top", padding: 0 },
   promptRemove: { position: "absolute", top: 10, right: 12 },
   promptPickerLabel: { fontSize: 11, color: "#999", marginBottom: 8 },
@@ -1281,33 +1223,35 @@ const baseStyles = StyleSheet.create({
 
   accountBox: {
     borderWidth: 1,
-    borderColor: "rgba(214,51,84,0.16)",
-    borderRadius: 20,
-    padding: 18,
-    backgroundColor: "#fff7f9",
+    borderColor: "#EAE4E1",
+    borderRadius: 18,
+    padding: 16,
+    backgroundColor: "#FAF8F4",
   },
+  accountTitle: { fontWeight: "700", fontSize: 14, color: "#1A1A2E" },
+  accountText: { color: "#6c757d", lineHeight: 19.5, marginTop: 4, fontSize: 13 },
   deleteAccountBtn: {
     marginTop: 14,
     alignSelf: "flex-start",
     minWidth: 180,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(214,51,84,0.28)",
+    borderColor: "#f0cfd7",
     backgroundColor: "#fff",
     paddingVertical: 12,
     paddingHorizontal: 18,
     alignItems: "center",
   },
-  deleteAccountText: { color: "#d63354", fontWeight: "700" },
+  deleteAccountText: { color: "#D63354", fontWeight: "700" },
 
-  actionButtons: { flexDirection: "row", justifyContent: "center", gap: 12, padding: 24, flexWrap: "wrap" },
-  actionBtn: { paddingHorizontal: 28, paddingVertical: 12, borderRadius: 40, minWidth: 130, alignItems: "center" },
-  actionPrimary: { backgroundColor: "#ff3355" },
-  actionPrimaryText: { color: "#fff", fontWeight: "600", fontSize: 13.5 },
-  actionSecondary: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#2d2d2d" },
-  actionSecondaryText: { color: "#2d2d2d", fontWeight: "600", fontSize: 13.5 },
+  actionButtons: { flexDirection: "row", justifyContent: "center", gap: 10, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 8 },
+  actionBtn: { flex: 1, minHeight: 50, borderRadius: 999, paddingHorizontal: 20, alignItems: "center", justifyContent: "center" },
+  actionPrimary: { backgroundColor: "#FF2D55" },
+  actionPrimaryText: { color: "#fff", fontWeight: "700", fontSize: 13.5 },
+  actionSecondary: { backgroundColor: "#fff", borderWidth: 1.5, borderColor: "#EAE4E1" },
+  actionSecondaryText: { color: "#475467", fontWeight: "600", fontSize: 13.5 },
 
-  memberSince: { textAlign: "center", color: "#6c757d", fontSize: 12, paddingBottom: 24 },
+  memberSince: { textAlign: "center", color: "#6c757d", fontSize: 12, paddingTop: 10, paddingBottom: 24 },
   error: { color: "#dc3545", fontSize: 12, paddingHorizontal: 18, paddingTop: 12 },
   successBanner: { backgroundColor: "#d4edda", marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 12 },
   successText: { color: "#155724", fontSize: 12.5, fontWeight: "600" },
