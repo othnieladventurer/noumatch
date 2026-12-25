@@ -4,12 +4,16 @@ import {
   FaApple,
   FaArrowRight,
   FaComments,
+  FaDownload,
   FaHeart,
   FaInstagram,
   FaShieldAlt,
 } from "react-icons/fa";
 import appPreview from "../assets/apptease.png";
 import "../styles/application-mobile.css";
+
+const APK_URL =
+  "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.0.apk";
 
 const highlights = [
   {
@@ -43,14 +47,14 @@ export default function ApplicationMobile() {
 
               <h1>
                 Noumatch, l’application mobile{" "}
-                <span className="nm-app-accent">arrive bientôt.</span>
+                <span className="nm-app-accent">est disponible sur Android.</span>
               </h1>
 
               <p className="nm-app-lead">
-                Nous préparons une application plus rapide, plus simple et
-                entièrement pensée pour le mobile. Vos profils, vos matchs et vos
-                conversations vous suivent partout, dans une expérience plus
-                fluide que jamais.
+                Téléchargez l’application Noumatch sur votre téléphone Android :
+                profils, matchs et conversations vous suivent partout, dans une
+                expérience plus rapide et plus simple. Sur iPhone, l’application
+                arrive bientôt sur l’App Store.
               </p>
 
               <div className="nm-app-platforms">
@@ -62,23 +66,29 @@ export default function ApplicationMobile() {
                 <span className="nm-app-platform">
                   <FaAndroid aria-hidden="true" />
                   Android
-                  <em>Bientôt</em>
+                  <em>Disponible</em>
                 </span>
               </div>
 
               <div className="nm-app-actions">
-                <Link to="/waitlist" className="nm-app-btn nm-app-btn--primary">
-                  Rejoindre la liste d’attente
+                <a
+                  href={APK_URL}
+                  download="noumatch-1.0.0.apk"
+                  className="nm-app-btn nm-app-btn--primary"
+                >
+                  <FaDownload aria-hidden="true" />
+                  Télécharger pour Android
+                </a>
+                <Link to="/waitlist" className="nm-app-btn nm-app-btn--ghost">
+                  Liste d’attente iPhone
                   <FaArrowRight aria-hidden="true" />
                 </Link>
-                <a href="#apercu" className="nm-app-btn nm-app-btn--ghost">
-                  Voir l’aperçu
-                </a>
               </div>
 
               <p className="nm-app-note">
-                Les premières personnes inscrites seront prévenues en priorité
-                dès la sortie de l’application.
+                Version 1.0.0, fichier APK. Si Android bloque l’installation,
+                autorisez les installations depuis votre navigateur dans les
+                réglages du téléphone.
               </p>
             </div>
 
@@ -95,7 +105,7 @@ export default function ApplicationMobile() {
 
                 <div className="nm-app-visual__badge">
                   <span>Aperçu de l’app</span>
-                  <small>Version mobile en préparation</small>
+                  <small>Version Android disponible</small>
                 </div>
               </div>
             </div>
@@ -130,15 +140,23 @@ export default function ApplicationMobile() {
       <section className="nm-app-cta">
         <div className="container">
           <div className="nm-app-cta__inner">
-            <h2>Soyez les premiers à télécharger Noumatch</h2>
+            <h2>Téléchargez Noumatch dès maintenant</h2>
             <p>
-              Laissez-nous votre email sur la liste d’attente : nous vous
-              préviendrons dès que l’application sera disponible sur l’App Store
-              et Google Play.
+              L’application est disponible sur Android. Laissez-nous votre email
+              si vous êtes sur iPhone : nous vous préviendrons dès que
+              l’application sera sur l’App Store.
             </p>
 
             <div className="nm-app-cta__actions">
-              <Link to="/waitlist" className="nm-app-btn nm-app-btn--light">
+              <a
+                href={APK_URL}
+                download="noumatch-1.0.0.apk"
+                className="nm-app-btn nm-app-btn--light"
+              >
+                <FaAndroid aria-hidden="true" />
+                Télécharger pour Android
+              </a>
+              <Link to="/waitlist" className="nm-app-btn nm-app-btn--outline">
                 Rejoindre la liste d’attente
               </Link>
               <a
