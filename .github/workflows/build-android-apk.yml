@@ -71,10 +71,12 @@ jobs:
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
         run: |
           APK=$(ls *.apk | head -1)
+          VERSION=$(node -p "require(process.env.GITHUB_WORKSPACE + '/mobile/app.json').expo.version")
+          FILE_NAME="noumatch-$VERSION.apk"
           echo "Uploading $APK"
-          aws s3 cp "$APK" "s3://$R2_BUCKET/apk/noumatch-1.0.0.apk" \
+          aws s3 cp "$APK" "s3://$R2_BUCKET/apk/$FILE_NAME" \
             --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" \
             --content-type "application/vnd.android.package-archive" \
             --cache-control "public, max-age=3600" \
-            --content-disposition 'attachment; filename="noumatch-1.0.0.apk"'
-          echo "Public download: $R2_PUBLIC_URL/apk/noumatch-1.0.0.apk"
+            --content-disposition "attachment; filename=\"$FILE_NAME\""
+          echo "Public download: $R2_PUBLIC_URL/apk/$FILE_NAME"

@@ -10,7 +10,7 @@ import safetyPhoto from "../assets/marketing/homepage-safety.webp";
 import { HOME_FAQ_ITEMS } from "../lib/seo";
 import "../styles/home-mobile.css";
 
-const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.0.apk";
+const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.1.apk";
 
 const benefits = [
   { icon: <FaHeart aria-hidden="true" />, title: "Des profils à découvrir", text: "Photos, présentation et centres d’intérêt : prenez le temps de trouver des personnes qui vous correspondent." },
@@ -31,7 +31,7 @@ const moments = [
 ];
 
 function DownloadLink({ className = "" }) {
-  return <a className={`nm-home-download ${className}`} href={APK_URL} download="noumatch-1.0.0.apk"><FaDownload aria-hidden="true" /><span>Télécharger pour Android</span><FaArrowRight aria-hidden="true" /></a>;
+  return <a className={`nm-home-download ${className}`} href={APK_URL} download="noumatch-1.0.1.apk"><FaDownload aria-hidden="true" /><span>Télécharger pour Android</span><FaArrowRight aria-hidden="true" /></a>;
 }
 
 export default function Home() {

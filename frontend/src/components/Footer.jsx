@@ -4,7 +4,7 @@ import { FaArrowRight, FaArrowUp, FaDownload, FaInstagram, FaTiktok } from "reac
 import BrandLogo from "./BrandLogo";
 import "../styles/footer-redesign.css";
 
-const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.0.apk";
+const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.1.apk";
 
 export default function Footer() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -31,7 +31,7 @@ export default function Footer() {
             <div className="nm-footer-app">
               <span className="nm-footer-kicker">L’application est disponible</span>
               <h2>La suite de votre histoire<br /><em>commence sur mobile.</em></h2>
-              <a href={APK_URL} download="noumatch-1.0.0.apk" className="nm-footer-download"><FaDownload aria-hidden="true" /> Télécharger pour Android <FaArrowRight aria-hidden="true" /></a>
+              <a href={APK_URL} download="noumatch-1.0.1.apk" className="nm-footer-download"><FaDownload aria-hidden="true" /> Télécharger pour Android <FaArrowRight aria-hidden="true" /></a>
             </div>
           </div>
 

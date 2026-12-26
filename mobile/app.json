@@ -2,21 +2,24 @@
   "expo": {
     "name": "Noumatch",
     "slug": "noumatch",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "scheme": "noumatch",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFF9F5",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/android-icon-legacy.png",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.noumatch.app"
+      "bundleIdentifier": "com.noumatch.app",
+      "icon": "./assets/icon.png"
     },
     "android": {
       "package": "com.noumatch.app",
+      "versionCode": 2,
+      "icon": "./assets/android-icon-legacy.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#F8D9E0"
+        "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true
     },
