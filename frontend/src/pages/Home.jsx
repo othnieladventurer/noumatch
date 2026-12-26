@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { FaArrowRight, FaCheck, FaComments, FaDownload, FaHeart, FaShieldAlt } from "react-icons/fa";
 import heroPhoto from "../assets/marketing/homepage-street-hero-v2.webp";
 import profilePhoto from "../assets/marketing/spirit-profiles.jpg";
-import profileMoment from "../assets/marketing/homepage-profile-v2.webp";
+import profileMoment from "../assets/marketing/homepage-profile-v3.webp";
 import discoverMoment from "../assets/marketing/homepage-discover.webp";
 import chatMoment from "../assets/marketing/homepage-chat.webp";
 import safetyPhoto from "../assets/marketing/homepage-safety.webp";
@@ -25,7 +25,7 @@ const steps = [
 ];
 
 const moments = [
-  { image: profileMoment, alt: "Un jeune homme sourit pendant qu’on prend sa photo pour son profil", label: "01 / Se présenter", title: "Montrez qui vous êtes", text: "Quelques photos et une présentation sincère donnent envie de commencer la conversation." },
+  { image: profileMoment, alt: "Une jeune femme souriante prend un selfie avec son téléphone", label: "01 / Se présenter", title: "Montrez qui vous êtes", text: "Quelques photos et une présentation sincère donnent envie de commencer la conversation." },
   { image: discoverMoment, alt: "Une personne découvre des profils sur son téléphone", label: "02 / Découvrir", title: "Prenez le temps de choisir", text: "Explorez des profils et des centres d’intérêt à votre rythme, où que vous soyez." },
   { image: chatMoment, alt: "Une personne échange depuis son téléphone en marchant", label: "03 / Échanger", title: "Laissez la discussion commencer", text: "Quand l’intérêt est mutuel, le match ouvre un nouvel espace pour apprendre à se connaître." },
 ];
