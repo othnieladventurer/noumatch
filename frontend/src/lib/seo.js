@@ -191,9 +191,9 @@ const routeConfigs = [
   },
   {
     test: (pathname) => pathname === "/application-mobile",
-    title: "Application mobile Noumatch : bientôt disponible | NouMatch",
+    title: "Télécharger Noumatch pour Android | NouMatch",
     description:
-      "L'application mobile Noumatch arrive bientôt sur iOS et Android. Découvrez l'aperçu, rejoignez la liste d'attente et soyez prévenu du lancement.",
+      "Téléchargez l'application Noumatch pour Android en APK. Découvrez les profils, échangez après un match et suivez les étapes d'installation. Version iPhone en préparation.",
   },
   {
     test: (pathname) => pathname === "/guides",

@@ -28,12 +28,12 @@ export default function Footer() {
         <div className="container">
           <div className="nm-footer-cta">
             <div>
-              <h4>L'application mobile Noumatch arrive bientôt</h4>
-              <p>Téléchargez-la dès sa sortie sur iOS et Android.</p>
+              <h4>Noumatch est disponible sur Android</h4>
+              <p>Téléchargez l’application dès maintenant. La version iPhone est en préparation.</p>
             </div>
             <div className="nm-footer-cta-actions">
               <Link to="/application-mobile" className="btn btn-danger">Télécharger l'application</Link>
-              <Link to="/waitlist" className="btn btn-outline-light">Liste d'attente</Link>
+              <Link to="/waitlist" className="btn btn-outline-light">Liste d’attente iPhone</Link>
             </div>
           </div>
 
