@@ -1,94 +1,51 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { FaArrowUp, FaInstagram, FaTiktok } from "react-icons/fa";
+import { Link } from "react-router-dom";
+import { FaAndroid, FaArrowRight, FaArrowUp, FaDownload, FaInstagram, FaTiktok } from "react-icons/fa";
+import BrandLogo from "./BrandLogo";
 import "../styles/footer-redesign.css";
 
+const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.0.apk";
+
 export default function Footer() {
-  const { pathname } = useLocation();
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => setShowScrollTop(window.scrollY > 320);
+    handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
   return (
     <>
-      {showScrollTop && (
-        <button onClick={scrollToTop} className="nm-scroll-top" aria-label="Retour en haut">
-          <FaArrowUp />
-        </button>
-      )}
-
+      {showScrollTop && <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="nm-scroll-top" aria-label="Retour en haut"><FaArrowUp aria-hidden="true" /></button>}
       <footer className="nm-footer">
-        <div className="container">
-          {pathname !== "/" && <div className="nm-footer-cta">
-            <div>
-              <h4>Noumatch est disponible sur Android</h4>
-              <p>Téléchargez l’application dès maintenant. La version iPhone est en préparation.</p>
+        <div className="nm-footer-shell">
+          <div className="nm-footer-lead">
+            <div className="nm-footer-brand">
+              <Link to="/" className="nm-footer-brand__mark" aria-label="Noumatch, accueil"><BrandLogo variant="mark" height={45} /></Link>
+              <Link to="/" className="nm-footer-brand__name">NouMatch</Link>
+              <p>Des rencontres sincères, à votre rythme. Découvrez des personnes en Haïti et laissez les conversations commencer.</p>
+              <span className="nm-footer-available"><span /> Disponible sur Android</span>
             </div>
-            <div className="nm-footer-cta-actions">
-              <Link to="/application-mobile" className="btn btn-danger">Télécharger l'application</Link>
-              <Link to="/waitlist" className="btn btn-outline-light">Liste d’attente iPhone</Link>
-            </div>
-          </div>}
-
-          <div className="row g-4 mt-1">
-            <div className="col-lg-4">
-              <h5>NouMatch</h5>
-              <p className="nm-footer-muted">
-                Des connexions sincères et respectueuses. Découvrez Noumatch
-                sur Android et faites des rencontres à votre rythme.
-              </p>
-            </div>
-
-            <div className="col-lg-4">
-              <h6>Navigation</h6>
-              <ul className="nm-footer-list">
-                <li><Link to="/application-mobile">L'application mobile</Link></li>
-                <li><Link to="/guides">Guides de rencontres</Link></li>
-                <li><Link to="/rencontres-port-au-prince">Rencontrer à Port-au-Prince</Link></li>
-                <li><Link to="/securite-rencontres-en-ligne">Sécurité en ligne</Link></li>
-                <li><Link to="/privacy">Politique de confidentialité</Link></li>
-                <li><Link to="/terms">Conditions d'utilisation</Link></li>
-                <li><a href="mailto:support@noumatch.com">Contact</a></li>
-                <li><Link to="/#faq">FAQ</Link></li>
-              </ul>
-            </div>
-
-            <div className="col-lg-4">
-              <h6>Suivez-nous</h6>
-              <div className="nm-footer-socials">
-                <a
-                  href="https://www.instagram.com/noumatchhaiti?igsh=eDM0eHp4aDhwcDFh"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                >
-                  <FaInstagram />
-                </a>
-                <a
-                  href="https://www.tiktok.com/@noumatch?_r=1&_t=ZS-959uNIGwKGo"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="TikTok"
-                >
-                  <FaTiktok />
-                </a>
-              </div>
-              <p className="nm-footer-muted mt-3 mb-0">
-                Rejoignez notre communauté et restez informé des nouveautés.
-              </p>
+            <div className="nm-footer-app">
+              <span className="nm-footer-kicker">L’application est disponible</span>
+              <h2>La suite de votre histoire<br /><em>commence sur mobile.</em></h2>
+              <a href={APK_URL} download="noumatch-1.0.0.apk" className="nm-footer-download"><FaDownload aria-hidden="true" /> Télécharger pour Android <FaArrowRight aria-hidden="true" /></a>
+              <small><FaAndroid aria-hidden="true" /> Version 1.0.0 · APK · Android 7 et plus</small>
             </div>
           </div>
 
+          <nav className="nm-footer-nav" aria-label="Navigation de pied de page">
+            <div><h3>Découvrir</h3><ul><li><Link to="/">Accueil</Link></li><li><Link to="/application-mobile">L’application mobile</Link></li><li><a href="/#features">Comment ça marche</a></li><li><a href="/#faq">Questions fréquentes</a></li></ul></div>
+            <div><h3>Guides</h3><ul><li><Link to="/guides">Tous les guides</Link></li><li><Link to="/rencontres-port-au-prince">Rencontrer à Port-au-Prince</Link></li><li><Link to="/securite-rencontres-en-ligne">Sécurité en ligne</Link></li><li><Link to="/application-rencontre-haiti">Choisir une application</Link></li></ul></div>
+            <div><h3>Assistance</h3><ul><li><a href="/application-mobile#installation">Installer sur Android</a></li><li><a href="mailto:support@noumatch.com">support@noumatch.com</a></li><li><Link to="/waitlist">Liste d’attente iPhone</Link></li></ul></div>
+            <div><h3>Informations</h3><ul><li><Link to="/privacy">Confidentialité</Link></li><li><Link to="/terms">Conditions d’utilisation</Link></li></ul></div>
+          </nav>
+
           <div className="nm-footer-bottom">
-            © {new Date().getFullYear()} InstructSphere LLC. NouMatch est un produit d'InstructSphere LLC. Tous droits réservés.
+            <span>© {new Date().getFullYear()} NouMatch · Un produit d’InstructSphere LLC</span>
+            <div className="nm-footer-socials"><a href="https://www.instagram.com/noumatchhaiti?igsh=eDM0eHp4aDhwcDFh" target="_blank" rel="noopener noreferrer" aria-label="Noumatch sur Instagram"><FaInstagram aria-hidden="true" /></a><a href="https://www.tiktok.com/@noumatch?_r=1&_t=ZS-959uNIGwKGo" target="_blank" rel="noopener noreferrer" aria-label="Noumatch sur TikTok"><FaTiktok aria-hidden="true" /></a></div>
           </div>
         </div>
       </footer>
