@@ -1,28 +1,22 @@
 // src/components/Navbar.jsx
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { FaTachometerAlt, FaSignOutAlt, FaDownload } from "react-icons/fa";
+import { FaDownload } from "react-icons/fa";
+import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import BrandLogo from "./BrandLogo";
 import "./Navbar.css";
 
 const NAV_LINKS = [
-  { label: "À propos",        id: "who" },
+  { label: "L’application", id: "who" },
   { label: "Comment ça marche", id: "features" },
-  { label: "Nos valeurs",     id: "noumatchesprit" },
-  { label: "FAQ",             id: "faq" },
-  { label: "Contact",         id: "contact" },
+  { label: "Nos valeurs", id: "noumatchesprit" },
+  { label: "FAQ", id: "faq" },
 ];
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [userLoggedIn, setUserLoggedIn] = useState(false);
   const [activeSection, setActiveSection] = useState("");
-
-  useEffect(() => {
-    const accessToken = localStorage.getItem("access");
-    setUserLoggedIn(!!accessToken);
-  }, []);
 
   useEffect(() => {
     if (location.pathname !== "/") return;
@@ -61,13 +55,6 @@ export default function Navbar() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("access");
-    localStorage.removeItem("refresh");
-    setUserLoggedIn(false);
-    navigate("/");
-  };
-
   return (
     <nav className="navbar navbar-expand-lg navbar-light bg-white sticky-top">
       <div className="container">
@@ -101,40 +88,12 @@ export default function Navbar() {
               </li>
             ))}
 
-            {!userLoggedIn ? (
-              <>
-                <li className="nav-item mt-2 mt-lg-0">
-                  <Link
-                    className="btn btn-danger d-flex justify-content-center align-items-center gap-2"
-                    to="/application-mobile"
-                  >
-                    <FaDownload size={13} />
-                    Télécharger l'app
-                  </Link>
-                </li>
-              </>
-            ) : (
-              <>
-                <li className="nav-item mt-2 mt-lg-0">
-                  <Link
-                    className="btn btn-danger d-flex justify-content-center align-items-center gap-2 px-3"
-                    to="/dashboard"
-                  >
-                    <FaTachometerAlt size={14} />
-                    Mon compte
-                  </Link>
-                </li>
-                <li className="nav-item mt-2 mt-lg-0">
-                  <button
-                    className="btn btn-secondary d-flex justify-content-center align-items-center gap-2 px-3"
-                    onClick={handleLogout}
-                  >
-                    <FaSignOutAlt size={14} />
-                    Se déconnecter
-                  </button>
-                </li>
-              </>
-            )}
+            <li className="nav-item mt-2 mt-lg-0">
+              <Link className="btn btn-danger d-flex justify-content-center align-items-center gap-2" to="/application-mobile">
+                <FaDownload size={13} />
+                Télécharger l’app
+              </Link>
+            </li>
           </ul>
         </div>
       </div>

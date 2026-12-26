@@ -4,24 +4,24 @@ export const CONTENT_UPDATED = "2026-11-22";
 
 export const HOME_FAQ_ITEMS = [
   {
-    q: "Comment fonctionne NouMatch ?",
-    a: "NouMatch vous permet d'accéder à un tableau de profils correspondant à vos préférences. Une fois votre profil créé, vous pouvez explorer les profils des autres membres selon vos critères de recherche, comme le genre ou les intérêts communs.",
+    q: "Comment télécharger Noumatch ?",
+    a: "Sur un téléphone Android, appuyez sur « Télécharger pour Android ». Ouvrez ensuite le fichier APK téléchargé pour lancer l'installation.",
   },
   {
-    q: "Comment créer un profil ?",
-    a: "Pour créer un profil, rendez-vous sur la page d'inscription et remplissez les informations demandées. Un profil précis améliore la qualité des correspondances et des échanges.",
+    q: "Quels téléphones sont compatibles ?",
+    a: "Cette version est prévue pour Android 7 et plus. Le fichier APK pèse environ 50,6 Mo.",
   },
   {
-    q: "Puis-je contrôler qui voit mon profil ?",
-    a: "Oui. NouMatch vous donne le contrôle sur la visibilité de votre profil et vous permet de bloquer les utilisateurs indésirables pour une expérience plus sûre.",
+    q: "Pourquoi Android demande-t-il une autorisation ?",
+    a: "L'application est distribuée directement depuis Noumatch sous forme de fichier APK. Android peut demander d'autoriser l'installation depuis votre navigateur pour ce téléchargement.",
   },
   {
-    q: "Comment mes informations personnelles sont-elles protégées ?",
-    a: "NouMatch applique des protocoles de sécurité avancés et des règles strictes de confidentialité. Vos données sont protégées et les comportements abusifs peuvent entraîner un blocage immédiat.",
+    q: "L'application est-elle disponible sur iPhone ?",
+    a: "La version iPhone est en préparation. Vous pouvez rejoindre la liste d'attente pour être informé de sa disponibilité.",
   },
   {
-    q: "Puis-je supprimer mon compte ?",
-    a: "Oui. Vous pouvez supprimer votre compte à tout moment, et vos informations seront supprimées conformément à notre politique de confidentialité.",
+    q: "Peut-on utiliser Noumatch sur le site web ?",
+    a: "L'expérience de rencontre se fait désormais dans l'application mobile. Ce site présente Noumatch et permet de télécharger l'application Android.",
   },
 ];
 
@@ -160,9 +160,9 @@ export const GUIDE_PAGES = [
 const routeConfigs = [
   {
     test: (pathname) => pathname === "/",
-    title: "Site de rencontres authentiques en Haïti | NouMatch",
+    title: "Noumatch : application de rencontres en Haïti pour Android",
     description:
-      "NouMatch aide à faire des rencontres authentiques en Haïti grâce à des profils avec photo, une vérification email et une messagerie après match.",
+      "Téléchargez l'application Noumatch pour Android. Découvrez des profils en Haïti, échangez après un match et faites des rencontres à votre rythme.",
     jsonLd: [organizationSchema, websiteSchema, faqSchema(HOME_FAQ_ITEMS)],
     hreflangs: [
       { hrefLang: "fr", href: `${SITE_URL}/` },

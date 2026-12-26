@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { FaArrowUp, FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa";
+import { Link, useLocation } from "react-router-dom";
+import { FaArrowUp, FaInstagram, FaTiktok } from "react-icons/fa";
 import "../styles/footer-redesign.css";
 
 export default function Footer() {
+  const { pathname } = useLocation();
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export default function Footer() {
 
       <footer className="nm-footer">
         <div className="container">
-          <div className="nm-footer-cta">
+          {pathname !== "/" && <div className="nm-footer-cta">
             <div>
               <h4>Noumatch est disponible sur Android</h4>
               <p>Téléchargez l’application dès maintenant. La version iPhone est en préparation.</p>
@@ -35,14 +36,14 @@ export default function Footer() {
               <Link to="/application-mobile" className="btn btn-danger">Télécharger l'application</Link>
               <Link to="/waitlist" className="btn btn-outline-light">Liste d’attente iPhone</Link>
             </div>
-          </div>
+          </div>}
 
           <div className="row g-4 mt-1">
             <div className="col-lg-4">
               <h5>NouMatch</h5>
               <p className="nm-footer-muted">
-                Des connexions sinceres et respectueuses. Une plateforme moderne
-                pour transformer les matchs en vraies rencontres.
+                Des connexions sincères et respectueuses. Découvrez Noumatch
+                sur Android et faites des rencontres à votre rythme.
               </p>
             </div>
 
@@ -51,21 +52,18 @@ export default function Footer() {
               <ul className="nm-footer-list">
                 <li><Link to="/application-mobile">L'application mobile</Link></li>
                 <li><Link to="/guides">Guides de rencontres</Link></li>
-                <li><Link to="/rencontres-port-au-prince">Rencontrer a Port-au-Prince</Link></li>
-                <li><Link to="/securite-rencontres-en-ligne">Securite en ligne</Link></li>
-                <li><Link to="/privacy">Politique de confidentialite</Link></li>
+                <li><Link to="/rencontres-port-au-prince">Rencontrer à Port-au-Prince</Link></li>
+                <li><Link to="/securite-rencontres-en-ligne">Sécurité en ligne</Link></li>
+                <li><Link to="/privacy">Politique de confidentialité</Link></li>
                 <li><Link to="/terms">Conditions d'utilisation</Link></li>
-                <li><a href="#contact">Contact</a></li>
-                <li><a href="#faq">FAQ</a></li>
+                <li><a href="mailto:support@noumatch.com">Contact</a></li>
+                <li><Link to="/#faq">FAQ</Link></li>
               </ul>
             </div>
 
             <div className="col-lg-4">
               <h6>Suivez-nous</h6>
               <div className="nm-footer-socials">
-                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook">
-                  <FaFacebookF />
-                </a>
                 <a
                   href="https://www.instagram.com/noumatchhaiti?igsh=eDM0eHp4aDhwcDFh"
                   target="_blank"
@@ -84,7 +82,7 @@ export default function Footer() {
                 </a>
               </div>
               <p className="nm-footer-muted mt-3 mb-0">
-                Rejoignez notre communaute et restez informe des nouveautes.
+                Rejoignez notre communauté et restez informé des nouveautés.
               </p>
             </div>
           </div>

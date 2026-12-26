@@ -1,196 +1,75 @@
-import React, { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { FaUser, FaCheckCircle, FaHeart, FaComments } from "react-icons/fa";
-import "bootstrap/dist/css/bootstrap.min.css";
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
-import FeaturesSection from "../components/FeaturesSection";
-import TestimonialsCarousel from "../components/TestimonialsCarousel";
-import Faq from "../components/Faq";
-import Contact from "../components/Contact";
-import AOS from "aos";
-import "aos/dist/aos.css";
-import "../styles/public-redesign.css";
-import heroMeetingImage from "../assets/marketing/hero-meeting.png";
-import virtualToRealImage from "../assets/marketing/virtual-to-real.png";
+import { FaAndroid, FaArrowRight, FaCheck, FaComments, FaDownload, FaHeart, FaLock, FaShieldAlt } from "react-icons/fa";
+import heroPhoto from "../assets/noumatch-mobile-hero.webp";
+import profilePhoto from "../assets/marketing/spirit-profiles.jpg";
+import { HOME_FAQ_ITEMS } from "../lib/seo";
+import "../styles/home-mobile.css";
 
-const STEPS = [
-  {
-    num: "01",
-    icon: <FaUser />,
-    title: "Créez votre profil",
-    desc: "Renseignez vos infos, ajoutez vos photos et partagez vos centres d'intérêt. Un profil complet attire les bonnes personnes.",
-  },
-  {
-    num: "02",
-    icon: <FaCheckCircle />,
-    title: "Vérifiez votre identité",
-    desc: "Confirmez votre email pour garantir l'authenticité de votre profil. Une communauté vérifiée, c'est plus de confiance.",
-  },
-  {
-    num: "03",
-    icon: <FaHeart />,
-    title: "Swipez & matchez",
-    desc: "Parcourez les profils près de vous et signalez les personnes qui retiennent votre attention. Quand l'intérêt est mutuel, la conversation peut commencer.",
-  },
-  {
-    num: "04",
-    icon: <FaComments />,
-    title: "Discutez librement",
-    desc: "Une fois le match confirmé, échangez librement, apprenez à vous connaître et voyez si le courant passe naturellement.",
-  },
+const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.0.apk";
+
+const benefits = [
+  { icon: <FaHeart aria-hidden="true" />, title: "Des profils à découvrir", text: "Photos, présentation et centres d’intérêt : prenez le temps de trouver des personnes qui vous correspondent." },
+  { icon: <FaComments aria-hidden="true" />, title: "Des échanges après un match", text: "La conversation commence quand l’intérêt est partagé. Un premier pas plus naturel." },
+  { icon: <FaShieldAlt aria-hidden="true" />, title: "Une expérience plus sereine", text: "Vérification de l’email, blocage et signalement vous aident à garder le contrôle." },
 ];
 
+const steps = [
+  { n: "01", title: "Téléchargez l’application", text: "Obtenez le fichier APK officiel directement depuis Noumatch." },
+  { n: "02", title: "Installez-la sur Android", text: "Ouvrez le fichier téléchargé. Si Android le demande, autorisez l’installation depuis votre navigateur." },
+  { n: "03", title: "Créez votre profil", text: "Présentez-vous, découvrez des profils et commencez à faire des rencontres." },
+];
+
+function DownloadLink({ className = "" }) {
+  return <a className={`nm-home-download ${className}`} href={APK_URL} download="noumatch-1.0.0.apk"><FaDownload aria-hidden="true" /><span>Télécharger pour Android</span><FaArrowRight aria-hidden="true" /></a>;
+}
+
 export default function Home() {
-  useEffect(() => {
-    AOS.init({ duration: 900, once: true, easing: "ease-out-cubic" });
-  }, []);
-
   return (
-    <>
-      {/* ── HERO ── */}
-      <section className="nm-hero-v2">
-        <div className="container">
-          <div className="row align-items-center gy-5 gx-lg-5">
-            <div className="col-lg-6" data-aos="fade-right">
-              <div className="nm-hero-tag">
-                <span className="nm-hero-tag-dot" />
-                Rencontres authentiques
-              </div>
-              <h1>
-                Des rencontres<br />
-                <span className="nm-accent">vraies.</span> Pour<br />
-                des gens vrais.
-              </h1>
-              <p className="nm-hero-subtitle">
-                Un espace sincère pour découvrir des personnes, échanger simplement
-                et faire naître des liens naturels autour de vraies conversations.
-              </p>
-              <div className="nm-hero-actions">
-                <Link to="/application-mobile" className="nm-btn nm-btn-primary">Télécharger l'application</Link>
-                <a href="#features" className="nm-btn nm-btn-secondary">Comment ça marche</a>
-              </div>
-
-              <p className="nm-hero-app-note">
-                📱 Noumatch passe sur mobile : l'application arrive bientôt sur iOS et Android.
-              </p>
-            </div>
-            <div className="col-lg-6 d-none d-lg-flex align-items-stretch" data-aos="fade-left">
-              <div className="nm-hero-media w-100">
-                <img
-                  className="nm-hero-img"
-                  src={heroMeetingImage}
-                  alt="Personnes en conversation dans un café"
-                />
-              </div>
-            </div>
+    <div className="nm-home">
+      <section className="nm-home-hero" aria-labelledby="nm-home-title">
+        <div className="nm-home-shell nm-home-hero__grid">
+          <div className="nm-home-hero__copy">
+            <span className="nm-home-kicker"><span className="nm-home-live-dot" /> Noumatch est disponible sur Android</span>
+            <h1 id="nm-home-title">L’application de rencontres qui vous rapproche <em>pour de vrai.</em></h1>
+            <p>Découvrez des personnes en Haïti, créez des matchs et prenez le temps de faire connaissance. Toute l’expérience Noumatch est maintenant sur votre téléphone.</p>
+            <div className="nm-home-hero__actions"><DownloadLink /><a href="#comment-ca-marche" className="nm-home-quiet-link">Découvrir comment ça marche <FaArrowRight aria-hidden="true" /></a></div>
+            <div className="nm-home-hero__details"><span><FaAndroid aria-hidden="true" /> Android 7+</span><span><FaCheck aria-hidden="true" /> Version 1.0.0</span><span>APK · 50,6 Mo</span></div>
+          </div>
+          <div className="nm-home-hero__visual">
+            <div className="nm-home-hero__photo"><img src={heroPhoto} alt="Deux personnes souriantes sur une terrasse en Haïti" fetchPriority="high" /></div>
+            <div className="nm-home-hero__note"><span className="nm-home-hero__note-icon"><FaHeart aria-hidden="true" /></span><span>Une rencontre peut<br />tout changer.</span></div>
           </div>
         </div>
       </section>
 
-      {/* ── WHO WE ARE ── */}
-      <section id="who" className="nm-section nm-section-white">
-        <div className="container">
-          <div className="row align-items-center g-5">
-            <div className="col-lg-6" data-aos="fade-right">
-              <img
-                src="https://images.pexels.com/photos/18262851/pexels-photo-18262851.jpeg"
-                alt="Deux personnes discutent autour d'un café"
-                className="nm-split-img"
-              />
-            </div>
-            <div className="col-lg-6" data-aos="fade-left">
-              <span className="nm-section-tag">Qui sommes-nous</span>
-              <h2 className="nm-section-title">NouMatch</h2>
-              <p style={{ color: "#475569", lineHeight: "1.75", marginBottom: "1rem" }}>
-                NouMatch crée un espace où les rencontres se font avec sincérité et respect.
-              </p>
-              <p style={{ color: "#475569", lineHeight: "1.75", marginBottom: "1rem" }}>
-                Chaque rencontre compte et chaque échange peut devenir une véritable connexion.
-              </p>
-              <p style={{ color: "#475569", lineHeight: "1.75", marginBottom: "2rem" }}>
-                Notre mission : rendre les rencontres en ligne authentiques, humaines et enrichissantes.
-              </p>
-              <Link to="/application-mobile" className="nm-btn nm-btn-primary">Découvrir l'application mobile</Link>
-            </div>
-          </div>
+      <div className="nm-home-band"><div className="nm-home-shell"><span>Des rencontres à votre rythme</span><span className="nm-home-band__star">✳</span><span>Des échanges qui comptent</span><span className="nm-home-band__star">✳</span><span>Une application pensée pour Haïti</span></div></div>
+
+      <section className="nm-home-benefits" id="who" aria-labelledby="nm-home-benefits-title">
+        <div className="nm-home-shell">
+          <div className="nm-home-heading"><span className="nm-home-eyebrow">Pourquoi Noumatch</span><h2 id="nm-home-benefits-title">Une belle rencontre commence par <em>une vraie connexion.</em></h2><p>Tout ce qu’il vous faut pour découvrir, choisir et échanger, au même endroit.</p></div>
+          <div className="nm-home-benefits__grid">{benefits.map((item, index) => <article className="nm-home-benefit" key={item.title}><span className="nm-home-benefit__number">0{index + 1}</span><span className="nm-home-benefit__icon">{item.icon}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}</div>
         </div>
       </section>
 
-      {/* ── HOW IT WORKS ── */}
-      <section id="features" className="nm-section nm-section-cream">
-        <div className="container">
-          <div className="text-center mb-5" data-aos="fade-up">
-            <span className="nm-section-tag">Comment ça marche</span>
-            <h2 className="nm-section-title">Simple. Sincère. Naturel.</h2>
-            <p className="nm-section-desc">
-              Quatre étapes simples pour trouver des connexions authentiques sur NouMatch.
-            </p>
-          </div>
-          <div className="row g-4">
-            {STEPS.map((step, i) => (
-              <div className="col-sm-6 col-lg-3" key={i} data-aos="fade-up" data-aos-delay={i * 100}>
-                <div className="nm-step-card">
-                  <span className="nm-step-num">{step.num}</span>
-                  <div className="nm-step-icon">{step.icon}</div>
-                  <h4>{step.title}</h4>
-                  <p>{step.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+      <section className="nm-home-story" id="noumatchesprit" aria-labelledby="nm-home-story-title">
+        <div className="nm-home-shell nm-home-story__grid">
+          <div className="nm-home-story__image"><img src={profilePhoto} alt="Personnes en conversation" loading="lazy" /></div>
+          <div className="nm-home-story__copy"><span className="nm-home-eyebrow">L’esprit Noumatch</span><h2 id="nm-home-story-title">Moins de pression.<br /><em>Plus de sincérité.</em></h2><p>Noumatch est un espace pour faire connaissance à votre façon. Un profil raconte un peu de vous. Un match ouvre la conversation. La suite vous appartient.</p><ul><li><FaCheck aria-hidden="true" /> Découvrez les profils à votre rythme</li><li><FaCheck aria-hidden="true" /> Discutez après un intérêt mutuel</li><li><FaCheck aria-hidden="true" /> Bloquez ou signalez si nécessaire</li></ul><a href="#comment-ca-marche" className="nm-home-story__link">Voir les étapes <FaArrowRight aria-hidden="true" /></a></div>
         </div>
       </section>
 
-      {/* ── NOUMATCH SPIRIT ── */}
-      <FeaturesSection />
-
-      {/* ── CTA SPLIT ── */}
-      <section className="nm-section nm-section-white" data-aos="fade-up">
-        <div className="container">
-          <div className="row align-items-center g-5 flex-lg-row-reverse">
-            <div className="col-lg-6">
-              <img
-                src={virtualToRealImage}
-                alt="Première rencontre dans un cadre convivial"
-                className="nm-split-img"
-              />
-            </div>
-            <div className="col-lg-6">
-              <span className="nm-section-tag">L'expérience NouMatch</span>
-              <h2 className="nm-section-title">Passez du virtuel au réel</h2>
-              <p style={{ color: "#64748b", lineHeight: "1.75", marginBottom: "2rem" }}>
-                Rencontrez des personnes qui partagent vos valeurs et vos centres d'intérêt.
-                Discutez, apprenez à vous connaître et laissez l'échange se construire naturellement.
-              </p>
-              <Link to="/application-mobile" className="nm-btn nm-btn-primary">Télécharger l'application</Link>
-            </div>
-          </div>
+      <section className="nm-home-steps" id="features" aria-labelledby="nm-home-steps-title">
+        <div id="comment-ca-marche" className="nm-home-anchor" />
+        <div className="nm-home-shell">
+          <div className="nm-home-heading nm-home-heading--center"><span className="nm-home-eyebrow">Comment ça marche</span><h2 id="nm-home-steps-title">Trois étapes, et <em>c’est parti.</em></h2><p>L’application Android est disponible en téléchargement direct.</p></div>
+          <ol className="nm-home-steps__grid">{steps.map((step) => <li key={step.n}><span>{step.n}</span><h3>{step.title}</h3><p>{step.text}</p></li>)}</ol>
+          <div className="nm-home-steps__action"><DownloadLink /><Link to="/application-mobile">Voir les détails d’installation <FaArrowRight aria-hidden="true" /></Link></div>
         </div>
       </section>
 
-      {/* ── DARK CTA BAND ── */}
-      <section className="nm-dark-cta">
-        <div className="nm-dark-cta-overlay" />
-        <div className="container">
-          <div className="nm-dark-cta-inner" data-aos="fade-up">
-            <h2>L'application mobile arrive bientôt</h2>
-            <p>
-              Noumatch prépare une expérience mobile plus rapide et plus fluide.
-              Rejoignez la liste d'attente pour être prévenu dès la sortie de l'application.
-            </p>
-            <Link to="/application-mobile" className="nm-btn nm-btn-light">Découvrir l'application</Link>
-          </div>
-        </div>
-      </section>
+      <section className="nm-home-faq" id="faq" aria-labelledby="nm-home-faq-title"><div className="nm-home-shell nm-home-faq__grid"><div><span className="nm-home-eyebrow">Questions fréquentes</span><h2 id="nm-home-faq-title">L’essentiel,<br /><em>avant de commencer.</em></h2><p>Une question sur le téléchargement ? Écrivez-nous à <a href="mailto:support@noumatch.com">support@noumatch.com</a>.</p></div><div className="nm-home-faq__list">{HOME_FAQ_ITEMS.map((item, index) => <details key={item.q} open={index === 0}><summary>{item.q}<span aria-hidden="true">+</span></summary><p>{item.a}{item.q.includes("iPhone") && <> <Link to="/waitlist">Rejoindre la liste d’attente.</Link></>}</p></details>)}</div></div></section>
 
-      {/* ── TESTIMONIALS ── */}
-      <TestimonialsCarousel />
-
-      {/* ── FAQ ── */}
-      <Faq />
-
-      {/* ── CONTACT ── */}
-      <Contact />
-    </>
+      <section className="nm-home-final" id="download" aria-labelledby="nm-home-final-title"><div className="nm-home-shell nm-home-final__inner"><div><span className="nm-home-eyebrow">Noumatch sur Android</span><h2 id="nm-home-final-title">Votre prochaine rencontre<br /><em>commence ici.</em></h2><p>Téléchargez l’application et emportez Noumatch partout avec vous.</p></div><div className="nm-home-final__action"><DownloadLink /><small><FaLock aria-hidden="true" /> APK officiel · Android 7 et plus</small></div></div></section>
+    </div>
   );
 }
