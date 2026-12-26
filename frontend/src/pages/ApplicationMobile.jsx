@@ -69,7 +69,6 @@ export default function ApplicationMobile() {
       </section>
 
       <section className="nm-app-final" aria-labelledby="nm-app-final-title"><div className="nm-app-shell nm-app-final__inner"><div><span className="nm-app-kicker">Prêt à commencer ?</span><h2 id="nm-app-final-title">Votre prochaine rencontre<br /><em>commence ici.</em></h2><p>Téléchargez Noumatch pour Android et emportez l’expérience avec vous.</p></div><DownloadButton light /></div></section>
-      <div className="nm-app-bottom"><div className="nm-app-shell"><span>Vous utilisez un iPhone ?</span> <Link to="/waitlist">Rejoignez la liste d’attente <FaArrowRight aria-hidden="true" /></Link></div></div>
     </div>
   );
 }

@@ -85,10 +85,6 @@
 .nm-app-download--light .nm-app-download__icon { background: #fff0f1; }
 .nm-app-download--light small { color: #8e7474; }
 .nm-app-download--light:hover, .nm-app-download--light:focus-visible { color: var(--app-red); background: #fff2f2; box-shadow: none; }
-.nm-app-bottom { background: #fffaf6; padding: 24px 0; text-align: center; color: var(--app-muted); font-size: .85rem; }
-.nm-app-bottom a { color: var(--app-red); font-weight: 800; text-decoration: none; margin-left: 7px; }
-.nm-app-bottom a:hover { text-decoration: underline; }
-.nm-app-bottom svg { font-size: .7rem; margin-left: 3px; }
 @media (max-width: 1000px) {
   .nm-app-hero__grid { min-height: auto; gap: 36px; }
   .nm-app-hero h1 { font-size: clamp(2.9rem, 5vw, 4.3rem); }
