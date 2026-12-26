@@ -15,7 +15,6 @@
 .nm-footer-download { display:inline-flex; align-items:center; gap:13px; min-height:53px; border-radius:9px; padding:13px 18px; background:#e13b50; color:white; text-decoration:none; font-size:.86rem; font-weight:800; transition:background .2s,transform .2s; }
 .nm-footer-download:hover,.nm-footer-download:focus-visible { color:white; background:#c32840; transform:translateY(-2px); text-decoration:none; }
 .nm-footer-download svg:last-child { margin-left:7px; font-size:.72rem; }
-.nm-footer-app small { display:flex; align-items:center; gap:6px; margin-top:13px; color:#d6c2bf; font-size:.72rem; }
 .nm-footer-nav { display:grid; grid-template-columns:1fr 1.35fr 1.1fr .85fr; gap:35px; padding:41px 0 50px; border-top:1px solid #ffffff22; }
 .nm-footer-nav h3 { margin:0 0 21px; color:#ffb8c1; font-size:.7rem; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
 .nm-footer-nav ul { list-style:none; padding:0; margin:0; display:grid; gap:13px; }

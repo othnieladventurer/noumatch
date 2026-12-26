@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FaAndroid, FaArrowRight, FaArrowUp, FaDownload, FaInstagram, FaTiktok } from "react-icons/fa";
+import { FaArrowRight, FaArrowUp, FaDownload, FaInstagram, FaTiktok } from "react-icons/fa";
 import BrandLogo from "./BrandLogo";
 import "../styles/footer-redesign.css";
 
@@ -32,7 +32,6 @@ export default function Footer() {
               <span className="nm-footer-kicker">L’application est disponible</span>
               <h2>La suite de votre histoire<br /><em>commence sur mobile.</em></h2>
               <a href={APK_URL} download="noumatch-1.0.0.apk" className="nm-footer-download"><FaDownload aria-hidden="true" /> Télécharger pour Android <FaArrowRight aria-hidden="true" /></a>
-              <small><FaAndroid aria-hidden="true" /> Version 1.0.0 · APK · Android 7 et plus</small>
             </div>
           </div>
 
