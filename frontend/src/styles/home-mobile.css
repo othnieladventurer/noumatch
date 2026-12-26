@@ -147,9 +147,9 @@
 }
 @media (max-width:700px) {
   .nm-home-shell { width:min(100% - 36px,520px); }
-  .nm-home-hero__background { top:0; height:330px; object-position:74% 44%; transform:none; will-change:auto; }
-  .nm-home-hero__shade { background:linear-gradient(180deg,#24151b00 0%,#24151b23 23%,#24151b 335px,#24151b 100%); }
-  .nm-home-hero__grid { min-height:0; align-items:end; padding-block:345px 55px; }
+  .nm-home-hero__background { top:0; height:250px; object-position:74% 44%; transform:none; will-change:auto; }
+  .nm-home-hero__shade { background:linear-gradient(180deg,#24151b00 0%,#24151b23 18%,#24151b 255px,#24151b 100%); }
+  .nm-home-hero__grid { min-height:0; align-items:end; padding-block:265px 55px; }
   .nm-home-hero__copy { padding:0; }
   .nm-home-hero__copy { width:100%; }
   .nm-home-hero h1 { font-size:clamp(2.9rem,11.4vw,4.45rem); }
@@ -181,5 +181,14 @@
   .nm-home-final { padding:70px 0; }
   .nm-home-final__inner { display:block; }
   .nm-home-final__action { margin-top:27px; }
+}
+@media (max-width:360px) {
+  .nm-home-hero__background { height:170px; }
+  .nm-home-hero__shade { background:linear-gradient(180deg,#24151b00 0%,#24151b20 12%,#24151b 175px,#24151b 100%); }
+  .nm-home-hero__grid { padding-block:185px 42px; }
+  .nm-home-hero .nm-home-kicker { font-size:.64rem; }
+  .nm-home-hero h1 { font-size:2.25rem; line-height:1.04; margin:17px 0 17px; }
+  .nm-home-hero__copy > p { font-size:.88rem; line-height:1.55; margin-bottom:20px; }
+  .nm-home-hero__actions { gap:12px; }
 }
 @media (prefers-reduced-motion:reduce) { .nm-home-download,.nm-home-quiet-link,.nm-home-faq summary span { transition:none; } .nm-home-hero__background { transform:none; will-change:auto; } }
