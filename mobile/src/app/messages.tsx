@@ -25,8 +25,21 @@ import {
   type Conversation,
 } from "../api/app";
 import { apiErrorMessage } from "../api/client";
+import { chatSocketUrl } from "../api/chatSocket";
+import { useAuth } from "../auth/AuthProvider";
+import { getAccessToken } from "../auth/session";
 import { AppChrome } from "../components/AppChrome";
 import { useTheme, useThemedStyles } from "../theme";
+
+type ChatSocketEvent = {
+  type?: string;
+  payload?: {
+    message?: ChatMessage;
+    reader_id?: number;
+    user_id?: number;
+    is_typing?: boolean;
+  };
+};
 
 /** Port of frontend/src/pages/Messages.jsx — list rows, thread header, bubbles, composer. */
 export default function MessagesScreen() {
@@ -34,6 +47,9 @@ export default function MessagesScreen() {
   const params = useLocalSearchParams<{ conversation?: string }>();
   const styles = useThemedStyles(baseStyles);
   const { colors } = useTheme();
+  const { user, accountNotice } = useAuth();
+  const myId = typeof user?.id === "number" ? user.id : null;
+  const limited = accountNotice?.code === "account_limited";
 
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<number | null>(null);
@@ -43,7 +59,146 @@ export default function MessagesScreen() {
   const [threadLoading, setThreadLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [typingUser, setTypingUser] = useState(false);
   const listRef = useRef<FlatList<ChatMessage>>(null);
+  const socketRef = useRef<WebSocket | null>(null);
+  const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const activeIdRef = useRef<number | null>(null);
+  const typingStopRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connectSocketRef = useRef<(conversationId: number) => void>(() => undefined);
+
+  const disconnectSocket = useCallback(() => {
+    if (heartbeatRef.current) {
+      clearInterval(heartbeatRef.current);
+      heartbeatRef.current = null;
+    }
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    if (typingStopRef.current) {
+      clearTimeout(typingStopRef.current);
+      typingStopRef.current = null;
+    }
+    const socket = socketRef.current;
+    socketRef.current = null;
+    if (socket) {
+      socket.onopen = null;
+      socket.onmessage = null;
+      socket.onerror = null;
+      socket.onclose = null;
+      try {
+        socket.close(1000, "leave conversation");
+      } catch {
+        // Ignore close errors on an already-closed socket.
+      }
+    }
+    setTypingUser(false);
+  }, []);
+
+  const connectSocket = useCallback(
+    async (conversationId: number) => {
+      disconnectSocket();
+      const token = await getAccessToken();
+      if (!token || activeIdRef.current !== conversationId) return;
+
+      const socket = new WebSocket(chatSocketUrl(conversationId, token));
+      socketRef.current = socket;
+
+      socket.onopen = () => {
+        reconnectAttemptsRef.current = 0;
+        if (heartbeatRef.current) clearInterval(heartbeatRef.current);
+        heartbeatRef.current = setInterval(() => {
+          if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ action: "ping" }));
+          }
+        }, 30000);
+        socket.send(JSON.stringify({ action: "message_seen" }));
+        // Reload the thread to catch messages missed while disconnected.
+        fetchConversationMessages(conversationId)
+          .then((list) => {
+            if (activeIdRef.current === conversationId) setMessages(list);
+          })
+          .catch(() => undefined);
+      };
+
+      socket.onmessage = (event) => {
+        let data: ChatSocketEvent;
+        try {
+          data = JSON.parse(String(event.data)) as ChatSocketEvent;
+        } catch {
+          return;
+        }
+        if (data.type === "message_created" && data.payload?.message) {
+          const incoming = data.payload.message;
+          if (incoming.sender?.id === myId) return;
+          setMessages((prev) => {
+            if (prev.some((item) => item.id === incoming.id)) return prev;
+            return [...prev, { ...incoming, is_from_me: false }];
+          });
+          setConversations((prev) =>
+            prev.map((item) =>
+              item.id === conversationId
+                ? {
+                    ...item,
+                    last_message: {
+                      content: incoming.content,
+                      created_at: incoming.created_at,
+                      is_from_me: false,
+                    },
+                    unread_count: 0,
+                  }
+                : item,
+            ),
+          );
+          setTypingUser(false);
+          setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+        }
+        if (data.type === "messages_read" && data.payload?.reader_id !== myId) {
+          setMessages((prev) => prev.map((item) => (item.is_from_me ? { ...item, read: true } : item)));
+        }
+        if (data.type === "typing" && data.payload?.user_id !== myId) {
+          setTypingUser(Boolean(data.payload?.is_typing));
+        }
+      };
+
+      socket.onclose = (event) => {
+        if (heartbeatRef.current) {
+          clearInterval(heartbeatRef.current);
+          heartbeatRef.current = null;
+        }
+        if (socketRef.current === socket) socketRef.current = null;
+        if (event.code === 1000 || activeIdRef.current !== conversationId) return;
+        const delay = Math.min(10000, 1000 * 2 ** Math.min(reconnectAttemptsRef.current, 4));
+        reconnectAttemptsRef.current += 1;
+        reconnectTimeoutRef.current = setTimeout(() => {
+          if (activeIdRef.current === conversationId) connectSocketRef.current(conversationId);
+        }, delay);
+      };
+    },
+    [disconnectSocket, myId],
+  );
+
+  useEffect(() => {
+    connectSocketRef.current = (conversationId: number) => {
+      void connectSocket(conversationId);
+    };
+  }, [connectSocket]);
+
+  const closeThread = useCallback(() => {
+    activeIdRef.current = null;
+    disconnectSocket();
+    setActiveId(null);
+  }, [disconnectSocket]);
+
+  useEffect(() => {
+    return () => {
+      activeIdRef.current = null;
+      disconnectSocket();
+    };
+  }, [disconnectSocket]);
 
   const loadList = useCallback(async () => {
     try {
@@ -64,12 +219,15 @@ export default function MessagesScreen() {
       setConversations((prev) =>
         prev.map((item) => (item.id === conversation.id ? { ...item, unread_count: 0 } : item)),
       );
+      setTypingUser(false);
+      activeIdRef.current = conversation.id;
+      void connectSocket(conversation.id);
     } catch (openError) {
       setError(apiErrorMessage(openError, "Impossible d'ouvrir la conversation."));
     } finally {
       setThreadLoading(false);
     }
-  }, []);
+  }, [connectSocket]);
 
   useEffect(() => {
     void loadList();
@@ -87,9 +245,33 @@ export default function MessagesScreen() {
   const other = active?.other_user ?? null;
   const otherPhoto = profilePhoto(other);
 
+  const emitTyping = (isTyping: boolean) => {
+    const socket = socketRef.current;
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ action: "typing", is_typing: isTyping }));
+    }
+  };
+
+  const handleTextChange = (value: string) => {
+    setText(value);
+    if (!activeIdRef.current) return;
+    emitTyping(true);
+    if (typingStopRef.current) clearTimeout(typingStopRef.current);
+    typingStopRef.current = setTimeout(() => emitTyping(false), 3000);
+  };
+
   const handleSend = async () => {
     if (!activeId || !text.trim() || sending) return;
+    if (limited) {
+      setError("Votre compte est limité : vous ne pouvez pas envoyer de messages.");
+      return;
+    }
     const content = text.trim();
+    if (typingStopRef.current) {
+      clearTimeout(typingStopRef.current);
+      typingStopRef.current = null;
+    }
+    emitTyping(false);
     setText("");
     setSending(true);
     try {
@@ -121,7 +303,7 @@ export default function MessagesScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.threadHeader}>
-          <Pressable onPress={() => setActiveId(null)} hitSlop={10} accessibilityRole="button" accessibilityLabel="Retour">
+          <Pressable onPress={closeThread} hitSlop={10} accessibilityRole="button" accessibilityLabel="Retour">
             <Text style={styles.back}>←</Text>
           </Pressable>
           <Pressable
@@ -143,7 +325,9 @@ export default function MessagesScreen() {
               </Text>
               <View style={styles.threadStatusRow}>
                 <View style={[styles.statusDot, !other?.is_online && styles.statusDotOff]} />
-                <Text style={styles.threadStatus}>{other?.is_online ? "En ligne" : "Hors ligne"}</Text>
+                <Text style={styles.threadStatus}>
+                  {typingUser ? "En train d'écrire…" : other?.is_online ? "En ligne" : "Hors ligne"}
+                </Text>
               </View>
             </View>
           </Pressable>
@@ -209,7 +393,7 @@ export default function MessagesScreen() {
         <View style={styles.composer}>
           <TextInput
             value={text}
-            onChangeText={setText}
+            onChangeText={handleTextChange}
             placeholder="Écrivez un message…"
             placeholderTextColor={colors.placeholder}
             style={styles.input}
@@ -218,8 +402,8 @@ export default function MessagesScreen() {
           />
           <Pressable
             onPress={() => void handleSend()}
-            disabled={sending || !text.trim()}
-            style={[styles.send, (sending || !text.trim()) && styles.sendDisabled]}
+            disabled={sending || !text.trim() || limited}
+            style={[styles.send, (sending || !text.trim() || limited) && styles.sendDisabled]}
             accessibilityRole="button"
             accessibilityLabel="Envoyer"
           >

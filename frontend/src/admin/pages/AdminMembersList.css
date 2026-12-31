@@ -1,0 +1,477 @@
+/* SaaS member directory for /admin/members */
+
+.members-saas {
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+
+.members-saas .ms-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.members-saas .ms-heading h1 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.members-saas .ms-heading p {
+  margin: 4px 0 0;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.members-saas .ms-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #ff4d6d;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(255, 77, 109, 0.25);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.members-saas .ms-primary-btn:hover { background: #e63c5d; }
+.members-saas .ms-primary-btn:active { transform: translateY(1px); }
+.members-saas .ms-primary-btn i { font-size: 0.72rem; }
+
+/* Filter bar */
+.members-saas .ms-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.7fr) repeat(6, minmax(0, 1fr)) auto;
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+}
+
+.members-saas .ms-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: rgba(100, 116, 139, 0.08);
+  color: var(--text-secondary);
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.members-saas .ms-search:focus-within {
+  background: var(--card-bg);
+  border-color: #cbd5e1;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  color: var(--text-primary);
+}
+
+.members-saas .ms-search i { font-size: 0.72rem; }
+
+.members-saas .ms-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+}
+
+.members-saas .ms-search input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+.members-saas .ms-select {
+  height: 34px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 24px 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a3b8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.members-saas .ms-select:hover { border-color: #cbd5e1; }
+.members-saas .ms-select:focus { outline: none; border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+.members-saas .ms-select option { background: var(--card-bg); color: var(--text-primary); }
+
+.members-saas .ms-clear-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.members-saas .ms-clear-btn:hover { color: var(--text-primary); border-color: #cbd5e1; }
+
+/* Card + rows */
+.members-saas .ms-card {
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--card-bg);
+  overflow: hidden;
+}
+
+.members-saas .ms-table-head,
+.members-saas .ms-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 2.3fr) 130px 130px minmax(130px, 1.1fr) minmax(110px, 1fr) 70px 70px 140px;
+  gap: 12px;
+  align-items: center;
+  padding: 0 16px;
+}
+
+.members-saas .ms-table-head {
+  height: 38px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(100, 116, 139, 0.04);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.members-saas .ms-row {
+  min-height: 60px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--border-color);
+  transition: background 0.12s ease;
+}
+
+.members-saas .ms-row:last-child { border-bottom: 0; }
+.members-saas .ms-row:hover { background: rgba(100, 116, 139, 0.045); }
+
+.members-saas .ms-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.members-saas .ms-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.members-saas .ms-avatar.tone-0 { background: rgba(37, 99, 235, 0.14); color: #1d4ed8; }
+.members-saas .ms-avatar.tone-1 { background: rgba(139, 92, 246, 0.14); color: #6d28d9; }
+.members-saas .ms-avatar.tone-2 { background: rgba(20, 184, 166, 0.16); color: #0f766e; }
+.members-saas .ms-avatar.tone-3 { background: rgba(244, 63, 94, 0.13); color: #be123c; }
+.members-saas .ms-avatar.tone-4 { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.members-saas .ms-avatar.tone-5 { background: rgba(99, 102, 241, 0.14); color: #4338ca; }
+
+body.dark-mode .members-saas .ms-avatar.tone-0 { color: #93c5fd; }
+body.dark-mode .members-saas .ms-avatar.tone-1 { color: #c4b5fd; }
+body.dark-mode .members-saas .ms-avatar.tone-2 { color: #5eead4; }
+body.dark-mode .members-saas .ms-avatar.tone-3 { color: #fda4af; }
+body.dark-mode .members-saas .ms-avatar.tone-4 { color: #fcd34d; }
+body.dark-mode .members-saas .ms-avatar.tone-5 { color: #a5b4fc; }
+
+.members-saas .ms-user-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.members-saas .ms-name {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-primary);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.members-saas .ms-name:hover { color: #2563eb; text-decoration: underline; }
+
+.members-saas .ms-email {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.members-saas .ms-verified {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: #16a34a;
+  flex-shrink: 0;
+}
+
+/* Pills */
+.members-saas .ms-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.members-saas .ms-pill-good { background: rgba(34, 197, 94, 0.14); color: #15803d; }
+.members-saas .ms-pill-warn { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.members-saas .ms-pill-danger { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+.members-saas .ms-pill-dark { background: rgba(51, 65, 85, 0.9); color: #f8fafc; }
+.members-saas .ms-pill-muted { background: rgba(100, 116, 139, 0.14); color: #64748b; }
+
+body.dark-mode .members-saas .ms-pill-good { color: #86efac; }
+body.dark-mode .members-saas .ms-pill-warn { color: #fcd34d; }
+body.dark-mode .members-saas .ms-pill-danger { color: #fca5a5; }
+body.dark-mode .members-saas .ms-pill-muted { color: #cbd5e1; }
+
+/* Profile completion */
+.members-saas .ms-col-profile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.members-saas .ms-progress {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+
+.members-saas .ms-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #2563eb;
+}
+
+.members-saas .ms-muted {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.members-saas .ms-col-seen,
+.members-saas .ms-col-app {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.members-saas .ms-col-seen > span,
+.members-saas .ms-col-app > span {
+  font-size: 0.76rem;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.members-saas .ms-col-seen small,
+.members-saas .ms-col-app small {
+  font-size: 0.66rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.members-saas .ms-col-reports,
+.members-saas .ms-col-matches {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.members-saas .ms-count-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+body.dark-mode .members-saas .ms-count-danger { color: #fca5a5; }
+
+/* Row actions */
+.members-saas .ms-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.members-saas .ms-act-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.members-saas .ms-act-btn:hover { border-color: #93c5fd; background: rgba(37, 99, 235, 0.06); color: #1d4ed8; }
+
+.members-saas .ms-act-icon {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.members-saas .ms-act-icon:hover { background: rgba(100, 116, 139, 0.12); color: var(--text-primary); }
+.members-saas .ms-act-danger:hover { background: rgba(220, 38, 38, 0.1); color: #dc2626; }
+
+/* Empty + footer */
+.members-saas .ms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.members-saas .ms-empty i { font-size: 1.2rem; opacity: 0.6; }
+
+.members-saas .ms-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+.members-saas .ms-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.members-saas .ms-pager span { font-weight: 600; color: var(--text-primary); }
+
+.members-saas .ms-pager button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.members-saas .ms-pager button:hover:not(:disabled) { border-color: #93c5fd; }
+.members-saas .ms-pager button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Responsive */
+@media (max-width: 1280px) {
+  .members-saas .ms-filters {
+    grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(0, 1fr));
+  }
+  .members-saas .ms-table-head,
+  .members-saas .ms-row {
+    grid-template-columns: minmax(220px, 2.3fr) 130px 130px minmax(130px, 1.1fr) 70px 70px 140px;
+  }
+  .members-saas .ms-col-app { display: none; }
+}
+
+@media (max-width: 1040px) {
+  .members-saas .ms-table-head,
+  .members-saas .ms-row {
+    grid-template-columns: minmax(200px, 2.2fr) 130px 120px minmax(120px, 1fr) 140px;
+  }
+  .members-saas .ms-col-reports,
+  .members-saas .ms-col-matches { display: none; }
+}
+
+@media (max-width: 760px) {
+  .members-saas .ms-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .members-saas .ms-search { grid-column: 1 / -1; }
+  .members-saas .ms-clear-btn { grid-column: 1 / -1; }
+  .members-saas .ms-table-head { display: none; }
+  .members-saas .ms-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  .members-saas .ms-user { flex: 1 1 100%; }
+  .members-saas .ms-col-profile { flex: 0 1 120px; }
+  .members-saas .ms-actions { margin-left: auto; }
+}

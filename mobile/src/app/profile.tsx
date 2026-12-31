@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -118,7 +118,8 @@ function SectionLabel({ icon, label }: { icon: IoniconName; label: string }) {
  */
 export default function MyProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, signOut } = useAuth();
+  const { user, signOut, reload } = useAuth();
+  const params = useLocalSearchParams<{ edit?: string }>();
   const styles = useThemedStyles(baseStyles);
   const { colors } = useTheme();
   const meId = (user as { id?: number } | null)?.id;
@@ -180,6 +181,11 @@ export default function MyProfileScreen() {
     void load();
   }, [load]);
 
+  // Arriving from the blocked discovery screen opens the editor directly.
+  useEffect(() => {
+    if (params.edit === "1" && profile) setEditing(true);
+  }, [params.edit, profile]);
+
   // getAllPhotos(): main photo first, gallery photos after (deduped).
   const gallery = useMemo(() => {
     const list: string[] = [];
@@ -239,6 +245,7 @@ export default function MyProfileScreen() {
       setPickedPhoto(null);
       setEditing(false);
       await load();
+      void reload();
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     } catch (saveError) {
@@ -277,6 +284,7 @@ export default function MyProfileScreen() {
         })),
       );
       await load();
+      void reload();
     } catch (uploadError) {
       setError(apiErrorMessage(uploadError, "Échec du téléchargement des photos"));
     } finally {
@@ -291,6 +299,7 @@ export default function MyProfileScreen() {
       setPhotoToDelete(null);
       setActivePhoto(0);
       await load();
+      void reload();
     } catch (deleteError) {
       setError(apiErrorMessage(deleteError, "Impossible de supprimer la photo"));
     }
@@ -301,6 +310,7 @@ export default function MyProfileScreen() {
       await setMainPhoto(photo.id);
       setActivePhoto(0);
       await load();
+      void reload();
     } catch (mainError) {
       setError(apiErrorMessage(mainError, "Impossible de définir la photo principale"));
     }
@@ -411,6 +421,23 @@ export default function MyProfileScreen() {
               </Pressable>
             ) : null}
           </View>
+
+          {profile?.photo_review_required || profile?.bio_review_required ? (
+            <View style={styles.reviewNotice}>
+              {profile?.photo_review_required ? (
+                <Text style={styles.reviewNoticeText}>
+                  Photo à mettre à jour :{" "}
+                  {String(profile.photo_review_reason ?? "").trim() || "Merci de télécharger une nouvelle photo de profil."}
+                </Text>
+              ) : null}
+              {profile?.bio_review_required ? (
+                <Text style={styles.reviewNoticeText}>
+                  Bio à mettre à jour :{" "}
+                  {String(profile.bio_review_reason ?? "").trim() || "Merci de modifier votre bio."}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
           {success ? (
@@ -1253,6 +1280,8 @@ const baseStyles = StyleSheet.create({
 
   memberSince: { textAlign: "center", color: "#6c757d", fontSize: 12, paddingTop: 10, paddingBottom: 24 },
   error: { color: "#dc3545", fontSize: 12, paddingHorizontal: 18, paddingTop: 12 },
+  reviewNotice: { backgroundColor: "#fff7e6", borderColor: "#f5dfae", borderWidth: 1, marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 12, gap: 4 },
+  reviewNoticeText: { fontSize: 12.5, lineHeight: 18, color: "#8a5a00" },
   successBanner: { backgroundColor: "#d4edda", marginHorizontal: 18, marginTop: 12, padding: 12, borderRadius: 12 },
   successText: { color: "#155724", fontSize: 12.5, fontWeight: "600" },
 

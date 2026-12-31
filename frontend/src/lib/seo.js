@@ -196,6 +196,20 @@ const routeConfigs = [
       "Téléchargez l'application Noumatch pour Android en APK. Découvrez les profils, échangez après un match et suivez les étapes d'installation. Version iPhone en préparation.",
   },
   {
+    test: (pathname) => pathname === "/download" || pathname === "/telecharger",
+    title: "Télécharger Noumatch pour Android (APK) | NouMatch",
+    description:
+      "Téléchargez la dernière version de l'application Noumatch pour Android au format APK. Installation directe depuis Noumatch.",
+    canonical: `${SITE_URL}/download`,
+  },
+  {
+    test: (pathname) => pathname === "/update" || pathname === "/mise-a-jour",
+    title: "Mettre à jour Noumatch pour Android | NouMatch",
+    description:
+      "Installez la dernière version de Noumatch sur Android sans perdre votre compte, vos matchs ni vos conversations.",
+    canonical: `${SITE_URL}/update`,
+  },
+  {
     test: (pathname) => pathname === "/guides",
     title: "Guides de rencontres en Haïti | NouMatch",
     description:

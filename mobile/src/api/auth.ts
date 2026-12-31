@@ -11,6 +11,11 @@ export type Me = {
   gender?: string;
   profile_photo?: string | null;
   account_type?: string;
+  bio?: string;
+  photo_review_required?: boolean;
+  photo_review_reason?: string;
+  bio_review_required?: boolean;
+  bio_review_reason?: string;
   [key: string]: unknown;
 };
 

@@ -36,6 +36,7 @@ import VerifyOtp from "./pages/VerifyOtp";
 import Terms from "./pages/Terms";
 import LandingNoumatchHaiti from "./pages/LandingNoumatchHaiti.jsx";
 import ApplicationMobile from "./pages/ApplicationMobile.jsx";
+import AppRelease from "./pages/AppRelease.jsx";
 import Guides from "./pages/Guides.jsx";
 import GuidePortAuPrince from "./pages/GuidePortAuPrince.jsx";
 import GuideSecurite from "./pages/GuideSecurite.jsx";
@@ -47,13 +48,19 @@ import { trackPageView } from "./lib/metaPixel";
 
 // Admin Pages
 import AdminLogin from "./admin/pages/AdminLogin.jsx";
-import AdminDashboard from "./admin/pages/AdminDashboard.jsx";
+import AdminOverview from "./admin/pages/AdminOverview.jsx";
+import AdminMembers from "./admin/pages/AdminMembers.jsx";
+import AdminMemberDetail from "./admin/pages/AdminMemberDetail.jsx";
+import AdminSafetyQueue from "./admin/pages/AdminSafetyQueue.jsx";
+import AdminSettings from "./admin/pages/AdminSettings.jsx";
+import AdminComingSoon from "./admin/pages/AdminComingSoon.jsx";
 import AdminUsers from "./admin/pages/AdminUsers.jsx";
 import AdminUserDetail from "./admin/pages/AdminUserDetail.jsx";
 import AdminReports from "./admin/pages/AdminReports.jsx";
 import AdminReportCases from "./admin/pages/AdminReportCases.jsx";
 import AdminSwipeStats from "./admin/pages/AdminSwipeStats.jsx";
 import AdminInteractions from "./admin/pages/AdminInteractions.jsx";
+import AdminConversations from "./admin/pages/AdminConversations.jsx";
 import AdminMessages from "./admin/pages/AdminMessages.jsx";
 import AdminSupportConversationDetail from "./admin/pages/AdminSupportConversationDetail.jsx";
 import AdminUserConversationDetail from "./admin/pages/AdminUserConversationDetail.jsx";
@@ -102,6 +109,13 @@ export default function App() {
     "/verify-otp",
     "/admin/login",
     "/admin/dashboard",
+    "/admin/members",
+    "/admin/safety-queue",
+    "/admin/discovery",
+    "/admin/conversations",
+    "/admin/app-health",
+    "/admin/communications",
+    "/admin/settings",
     "/admin/users",
     "/admin/users/detail/",
     "/admin/reports",
@@ -135,6 +149,10 @@ export default function App() {
             <Route path="/rencontre-haiti" element={<LandingNoumatchHaiti />} />
             <Route path="/landing/noumatch-haiti" element={<LandingNoumatchHaiti />} />
             <Route path="/application-mobile" element={<ApplicationMobile />} />
+            <Route path="/download" element={<AppRelease mode="download" />} />
+            <Route path="/telecharger" element={<AppRelease mode="download" />} />
+            <Route path="/update" element={<AppRelease mode="update" />} />
+            <Route path="/mise-a-jour" element={<AppRelease mode="update" />} />
             <Route path="/guides" element={<Guides />} />
             <Route path="/rencontres-port-au-prince" element={<GuidePortAuPrince />} />
             <Route path="/securite-rencontres-en-ligne" element={<GuideSecurite />} />
@@ -171,7 +189,16 @@ export default function App() {
 
             {/* Admin Routes */}
             <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/admin/dashboard" element={<AdminOverview />} />
+            <Route path="/admin/overview" element={<AdminOverview />} />
+            <Route path="/admin/members" element={<AdminMembers />} />
+            <Route path="/admin/members/:id" element={<AdminMemberDetail />} />
+            <Route path="/admin/safety-queue" element={<AdminSafetyQueue />} />
+            <Route path="/admin/settings" element={<AdminSettings />} />
+            <Route path="/admin/discovery" element={<AdminComingSoon title="Discovery" kicker="Product intelligence" description="Discover whether 20 initial profiles are enough: views, decisions, unlocks, reaching 40, and exposure balance." legacyLinks={[{ to: '/admin/analytics/impressions', label: 'Legacy impressions' }, { to: '/admin/swipe-stats', label: 'Legacy swipe stats' }]} />} />
+            <Route path="/admin/conversations" element={<AdminConversations />} />
+            <Route path="/admin/app-health" element={<AdminComingSoon title="App health" kicker="Telemetry" description="Crash-free sessions, API failures, image upload failures, and push outcomes by app version and platform. These wait for mobile error telemetry." />} />
+            <Route path="/admin/communications" element={<AdminComingSoon title="Communications" kicker="Support and notifications" description="Support tools and notification outcomes. Push delivery and open rates appear only when delivery receipts exist." legacyLinks={[{ to: '/admin/messages', label: 'Support inbox' }, { to: '/admin/notifications/email', label: 'Email notifications' }]} />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/users/detail/:id" element={<AdminUserDetail />} />
             <Route path="/admin/reports" element={<AdminReports />} />

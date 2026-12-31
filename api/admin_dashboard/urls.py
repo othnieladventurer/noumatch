@@ -68,7 +68,34 @@ from .views import (
 # Import waitlist views directly (only if needed for other patterns; but we will not use them to avoid duplication)
 # from waitlist.views import mark_contacted, delete_archived_entry, bulk_mark_contacted, get_campaign_list
 
+from .views_mobile_admin import (
+    AdminOverviewView,
+    AdminMembersListView,
+    AdminMemberDetailView,
+    AdminSafetyQueueView,
+    AdminSafetyQueueActionView,
+    AdminModerationActionView,
+    AdminAuditLogView,
+    AdminSettingsView,
+    AdminInteractionViewsView,
+    AdminConversationListView,
+    AdminConversationDetailView,
+    AdminConversationMessageDeleteView,
+)
+
 urlpatterns = [
+    path('overview/', AdminOverviewView.as_view(), name='admin-overview'),
+    path('members/', AdminMembersListView.as_view(), name='admin-members'),
+    path('members/<int:user_id>/', AdminMemberDetailView.as_view(), name='admin-member-detail'),
+    path('safety-queue/', AdminSafetyQueueView.as_view(), name='admin-safety-queue'),
+    path('safety-queue/action/', AdminSafetyQueueActionView.as_view(), name='admin-safety-queue-action'),
+    path('moderation-actions/', AdminModerationActionView.as_view(), name='admin-moderation-actions'),
+    path('audit-log/', AdminAuditLogView.as_view(), name='admin-audit-log'),
+    path('settings/', AdminSettingsView.as_view(), name='admin-settings'),
+    path('interactions/views/', AdminInteractionViewsView.as_view(), name='admin-interactions-views'),
+    path('conversations/', AdminConversationListView.as_view(), name='admin-conversations'),
+    path('conversations/<int:pk>/', AdminConversationDetailView.as_view(), name='admin-conversation-detail'),
+    path('conversations/<int:pk>/messages/<int:message_id>/', AdminConversationMessageDeleteView.as_view(), name='admin-conversation-message-delete'),
     path('admin_login/', AdminLoginView.as_view(), name='admin-login'),
     path('login/', AdminLoginView.as_view(), name='admin-login-compat'),
     path('token/refresh/', AdminTokenRefreshView.as_view(), name='admin-token-refresh'),

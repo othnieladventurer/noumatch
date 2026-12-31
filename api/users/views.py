@@ -22,12 +22,13 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from django.utils import timezone
-from rest_framework.pagination import PageNumberPagination
 from django.db import DatabaseError, IntegrityError, OperationalError, ProgrammingError, transaction
 from django.db.models.deletion import ProtectedError
 from django.db.models import Q
 
-from .models import User, UserPhoto, OTP, FeedVisibilityBoost, PendingRegistration
+from .models import User, UserPhoto, OTP, FeedVisibilityBoost, PendingRegistration, DiscoveryDeck
+from admin_dashboard.models import ProfileImpression
+from .discovery import DISCOVERY_DAILY_LIMIT, DISCOVERY_INITIAL_LIMIT, DISCOVERY_UNLOCK_SIZE, can_view_discovery_profile, discovery_progress, get_discovery_deck
 from interactions.models import Like, Pass
 from matches.models import Match
 from block.models import Block
@@ -488,10 +489,45 @@ class LoginView(generics.GenericAPIView):
     throttle_classes = [AuthLoginThrottle]
 
     def post(self, request):
+        # Enforce account restrictions before credential validation when the
+        # password matches, so suspended accounts get a clear 403 response.
+        email_attempt = str(request.data.get("email") or "").strip().lower()
+        password_attempt = str(request.data.get("password") or "")
+        if email_attempt and password_attempt:
+            candidate = User.objects.filter(email=email_attempt).first()
+            if candidate and candidate.check_password(password_attempt):
+                try:
+                    from admin_dashboard.services.moderation import get_active_restriction, restriction_payload
+                    candidate_restriction = get_active_restriction(candidate)
+                except Exception:
+                    candidate_restriction = None
+                if candidate_restriction:
+                    return Response(
+                        {
+                            "error": "Account restricted. Contact support for a review.",
+                            "code": "account_restricted",
+                            "restriction": restriction_payload(candidate),
+                        },
+                        status=status.HTTP_403_FORBIDDEN,
+                    )
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         user = serializer.validated_data["user"]
+
+        # Enforce account restrictions at authentication time.
+        try:
+            from admin_dashboard.services.moderation import get_active_restriction, restriction_payload
+            restriction = get_active_restriction(user)
+        except Exception:
+            restriction = None
+            restriction_payload = None
+        if restriction:
+            payload = {"error": "Account restricted. Contact support for a review.", "code": "account_restricted"}
+            if restriction_payload:
+                payload["restriction"] = restriction_payload(user)
+            return Response(payload, status=status.HTTP_403_FORBIDDEN)
         
         # Check if user is verified
         if not user.is_verified:
@@ -560,6 +596,25 @@ class TokenRefreshCookieView(APIView):
 
         new_access = serializer.validated_data.get("access")
         rotated_refresh = serializer.validated_data.get("refresh")
+        try:
+            from rest_framework_simplejwt.tokens import RefreshToken as _RefreshToken
+            from admin_dashboard.services.moderation import get_active_restriction, restriction_payload
+            token_user_id = _RefreshToken(refresh_token).get("user_id")
+            token_user = User.objects.filter(id=token_user_id).first()
+            active_restriction = get_active_restriction(token_user) if token_user else None
+            if token_user and (not token_user.is_active or active_restriction):
+                payload = {
+                    "detail": "Account restricted. Contact support for a review.",
+                    "error": "Account restricted. Contact support for a review.",
+                    "code": "account_restricted",
+                }
+                if active_restriction:
+                    payload["restriction"] = restriction_payload(token_user)
+                response = Response(payload, status=status.HTTP_403_FORBIDDEN)
+                clear_auth_cookies(response, admin=False)
+                return response
+        except Exception:
+            pass
         response = Response(
             {
                 "access": new_access,
@@ -667,19 +722,9 @@ class ResetPasswordConfirmView(APIView):
         )
 
 
-class ProfilePagination(PageNumberPagination):
-    page_size = 15
-    page_size_query_param = 'page_size'
-    max_page_size = 100
-
-
-
-
-
 class UserProfileListView(generics.ListAPIView):
     serializer_class = UserProfileSerializer
     permission_classes = [permissions.IsAuthenticated]
-    pagination_class = ProfilePagination  
 
     def get_queryset(self):
         user = self.request.user
@@ -703,15 +748,21 @@ class UserProfileListView(generics.ListAPIView):
             matches_as_user2 = Match.objects.filter(user2=user).values_list('user1_id', flat=True)
             matched_ids = list(matches_as_user1) + list(matches_as_user2)
             blocked_ids = Block.objects.filter(blocker=user).values_list('blocked_id', flat=True)
+            blocked_by_ids = Block.objects.filter(blocked=user).values_list('blocker_id', flat=True)
             pass_cutoff = now - timedelta(hours=float(getattr(settings, 'PASS_EXPIRY_HOURS', 48)))
             active_pass_ids = Pass.objects.filter(from_user=user).filter(
                 Q(expires_at__gt=now) | Q(created_at__gte=pass_cutoff)
             ).values_list('to_user_id', flat=True)
             
-            base_exclusions = set(liked_ids) | set(matched_ids) | set(blocked_ids) | set(active_pass_ids)
+            base_exclusions = set(liked_ids) | set(matched_ids) | set(blocked_ids) | set(blocked_by_ids) | set(active_pass_ids)
             base_exclusions.add(user.id)
             
             queryset = queryset.exclude(id__in=base_exclusions).select_related('engagement_scorecard')
+            try:
+                from admin_dashboard.services.moderation import shadow_banned_user_ids
+                queryset = queryset.exclude(id__in=shadow_banned_user_ids())
+            except Exception:
+                pass
             
         except Exception:
             logging.exception("Error building profile queryset")
@@ -719,7 +770,31 @@ class UserProfileListView(generics.ListAPIView):
         
         return queryset
 
-    def list(self, request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):
+        return self.list(request, *args, unlock=True, **kwargs)
+
+    def list(self, request, *args, unlock=False, **kwargs):
+        # Enforce restrictions at discovery endpoints as well as authentication.
+        try:
+            from admin_dashboard.services.moderation import get_active_restriction
+            restriction = get_active_restriction(request.user)
+        except Exception:
+            restriction = None
+        if restriction:
+            return Response(
+                {"detail": "Account restricted. Contact support for a review.", "code": "account_restricted"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        try:
+            from admin_dashboard.services.moderation import get_active_limitation
+            limitation = get_active_limitation(request.user)
+        except Exception:
+            limitation = None
+        if limitation:
+            return Response(
+                {"detail": "Your account is currently restricted and cannot use discovery.", "error": "Your account is currently restricted.", "code": "account_limited"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         # Visibility recovery runs on a short cooldown so underexposed users don't stay invisible.
         cache_key = f"nm_visibility_injection_feed:{request.user.id}"
         if cache.add(cache_key, "1", timeout=300):
@@ -731,6 +806,11 @@ class UserProfileListView(generics.ListAPIView):
         queryset = self.get_queryset()
         debug = request.GET.get('debug') == 'true'
         now = timezone.now()
+        active_deck = DiscoveryDeck.objects.filter(
+            viewer=request.user, expires_at__gt=now + timedelta(minutes=1)
+        ).order_by('-created_at').first()
+        if active_deck and len(active_deck.profile_ids) >= DISCOVERY_DAILY_LIMIT:
+            queryset = queryset.filter(id__in=active_deck.profile_ids)
 
         boosts = FeedVisibilityBoost.objects.filter(
             viewer=request.user,
@@ -768,39 +848,41 @@ class UserProfileListView(generics.ListAPIView):
                 profile_data['ranking_reasons'] = reasons
             profile_list.append(profile_data)
         
-        # Sort by ranking score descending (highest first)
+        # Ranking selects the daily cohort; each request reshuffles only that cohort.
         profile_list.sort(key=lambda x: x['ranking_score'], reverse=True)
-        
-        # Apply pagination
-        page = self.paginate_queryset(profile_list)
-        
-        if page is not None:
-            served_ids = [item.get('id') for item in page if item.get('id')]
-            if served_ids:
-                FeedVisibilityBoost.objects.filter(
-                    viewer=request.user,
-                    target_id__in=served_ids,
-                    expires_at__gt=now,
-                    remaining_views__gt=0,
-                ).update(remaining_views=F('remaining_views') - 1)
-                FeedVisibilityBoost.objects.filter(
-                    viewer=request.user,
-                    remaining_views__lte=0,
-                ).delete()
-            response_data = {
-                "profiles": page,
-                "user_account_type": request.user.account_type,
-                "can_see_who_liked": request.user.account_type != 'free'
-            }
-            paginated_response = self.get_paginated_response(response_data)
-            return paginated_response
-        
-        response_data = {
-            "profiles": profile_list,
-            "user_account_type": request.user.account_type,
-            "can_see_who_liked": request.user.account_type != 'free'
-        }
-        return Response(response_data)
+        deck, order, newly_assigned = get_discovery_deck(request.user, profile_list, unlock=unlock)
+        actions_taken, actions_needed = discovery_progress(request.user, deck)
+        if newly_assigned:
+            FeedVisibilityBoost.objects.filter(
+                viewer=request.user,
+                target_id__in=newly_assigned,
+                expires_at__gt=now,
+                remaining_views__gt=0,
+            ).update(remaining_views=F('remaining_views') - 1)
+            FeedVisibilityBoost.objects.filter(
+                viewer=request.user,
+                remaining_views__lte=0,
+            ).delete()
+        by_id = {profile['id']: profile for profile in profile_list}
+        profiles = [by_id[profile_id] for profile_id in order]
+        return Response({
+            'count': len(profiles),
+            'next': None,
+            'previous': None,
+            'results': {
+                'profiles': profiles,
+                'user_account_type': request.user.account_type,
+                'can_see_who_liked': request.user.account_type != 'free',
+            },
+            'daily_limit': DISCOVERY_DAILY_LIMIT,
+            'deck_size': len(deck.profile_ids),
+            'reset_at': deck.expires_at.isoformat(),
+            'deck_id': deck.id,
+            'initial_limit': DISCOVERY_INITIAL_LIMIT,
+            'unlock_size': DISCOVERY_UNLOCK_SIZE,
+            'actions_taken': actions_taken,
+            'actions_needed': actions_needed,
+        })
     
     def _get_ranking_reasons(self, viewer, profile):
         reasons = []
@@ -821,6 +903,42 @@ class UserProfileListView(generics.ListAPIView):
         if profile.date_joined > timezone.now() - timedelta(days=3):
             reasons.append("New user boost (+10)")
         return reasons
+
+
+class DiscoveryImpressionView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        try:
+            target_id = int(request.data.get('viewed_user_id'))
+            deck_id = int(request.data.get('deck_id'))
+            position = max(0, int(request.data.get('feed_position', 0)))
+        except (TypeError, ValueError):
+            return Response({'error': 'Invalid impression'}, status=status.HTTP_400_BAD_REQUEST)
+
+        deck = DiscoveryDeck.objects.filter(
+            pk=deck_id, viewer=request.user, expires_at__gt=timezone.now()
+        ).first()
+        if not deck or target_id not in deck.profile_ids:
+            return Response({'error': 'Profile is not in this discovery deck'}, status=status.HTTP_403_FORBIDDEN)
+
+        session_id = f'discovery-{deck.id}'
+        if not ProfileImpression.objects.filter(
+            viewer=request.user, viewed_id=target_id, session_id=session_id
+        ).exists():
+            try:
+                ranking_score = float(request.data.get('ranking_score', 0))
+            except (TypeError, ValueError):
+                ranking_score = 0
+            ProfileImpression.objects.create(
+                viewer=request.user,
+                viewed_id=target_id,
+                feed_position=min(position, 999),
+                ranking_score=ranking_score,
+                session_id=session_id,
+                device_type='mobile',
+            )
+        return Response({'status': 'recorded'})
    
 
 
@@ -845,6 +963,13 @@ class UserDetailView(generics.RetrieveAPIView):
             is_staff=False,
             is_superuser=False,
         )
+
+    def get_object(self):
+        profile = super().get_object()
+        if not can_view_discovery_profile(self.request.user, profile.id):
+            from django.http import Http404
+            raise Http404
+        return profile
 
 
 class ProfileUpdateView(generics.RetrieveUpdateAPIView):
@@ -1150,6 +1275,8 @@ class UserPhotoListView(generics.ListAPIView):
 
     def get_queryset(self):
         user_id = self.kwargs.get('user_id')
+        if not can_view_discovery_profile(self.request.user, user_id):
+            return UserPhoto.objects.none()
         return UserPhoto.objects.filter(
             user_id=user_id,
             user__is_active=True,

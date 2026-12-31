@@ -1,0 +1,660 @@
+/* SaaS dashboard layout for /admin/dashboard */
+
+.dashboard-saas {
+  color: var(--text-primary);
+}
+
+.dashboard-saas .ds-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+
+.dashboard-saas .ds-heading h1 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 2px;
+  color: var(--text-primary);
+}
+
+.dashboard-saas .ds-heading p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.dashboard-saas .ds-toolbar-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dashboard-saas .ds-segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--border-color);
+}
+
+.dashboard-saas .ds-segmented button {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 8px;
+  line-height: 1.2;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dashboard-saas .ds-segmented button:hover {
+  color: var(--text-primary);
+}
+
+.dashboard-saas .ds-segmented button.active {
+  background: var(--card-bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.dashboard-saas .ds-date {
+  height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  padding: 0 8px;
+}
+
+.dashboard-saas .ds-icon-btn {
+  height: 32px;
+  width: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.dashboard-saas .ds-icon-btn:hover {
+  color: var(--text-primary);
+  border-color: #cbd5e1;
+}
+
+.dashboard-saas .ds-refreshing {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Card base */
+.dashboard-saas .ds-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.dashboard-saas .ds-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dashboard-saas .ds-card-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.dashboard-saas .ds-card-sub {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+/* KPI row */
+.dashboard-saas .ds-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.dashboard-saas .ds-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  padding: 16px 18px;
+  color: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.dashboard-saas .ds-kpi:hover {
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+.dashboard-saas .ds-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dashboard-saas .ds-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.dashboard-saas .ds-kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.dashboard-saas .ds-kpi-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-saas .ds-kpi-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dashboard-saas .tone-blue { background: rgba(37, 99, 235, 0.1); color: #2563eb; }
+.dashboard-saas .tone-rose { background: rgba(244, 63, 94, 0.1); color: #e11d48; }
+.dashboard-saas .tone-teal { background: rgba(20, 184, 166, 0.12); color: #0f766e; }
+.dashboard-saas .tone-violet { background: rgba(139, 48, 201, 0.1); color: #8b30c9; }
+.dashboard-saas .tone-amber { background: rgba(245, 158, 11, 0.14); color: #b45309; }
+
+/* Grids */
+.dashboard-saas .ds-grid-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.dashboard-saas .ds-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.dashboard-saas .ds-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.dashboard-saas .ds-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dashboard-saas .ds-chart-lg { height: 300px; }
+.dashboard-saas .ds-chart-md { height: 220px; }
+.dashboard-saas .ds-chart-sm { height: 170px; }
+
+.dashboard-saas .ds-chip-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dashboard-saas .ds-chip {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  line-height: 1.4;
+  transition: all 0.15s ease;
+}
+
+.dashboard-saas .ds-chip:hover { color: var(--text-primary); }
+
+.dashboard-saas .ds-chip.active {
+  background: rgba(255, 77, 109, 0.1);
+  border-color: rgba(255, 77, 109, 0.35);
+  color: #e11d48;
+}
+
+.dashboard-saas .ds-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dashboard-saas .ds-pill-good { background: rgba(30, 125, 72, 0.12); color: #1e7d48; }
+.dashboard-saas .ds-pill-watch { background: rgba(184, 104, 10, 0.12); color: #b8680a; }
+.dashboard-saas .ds-pill-risk { background: rgba(216, 43, 43, 0.12); color: #d82b2b; }
+
+/* Gender balance */
+.dashboard-saas .ds-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-saas .ds-donut {
+  width: 128px;
+  height: 128px;
+  flex-shrink: 0;
+}
+
+.dashboard-saas .ds-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dashboard-saas .ds-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.dashboard-saas .ds-legend-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dashboard-saas .ds-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dashboard-saas .ds-legend-row strong {
+  color: var(--text-primary);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quality strip */
+.dashboard-saas .ds-quality-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.dashboard-saas .ds-stat {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+  padding: 14px 16px;
+}
+
+.dashboard-saas .ds-stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.dashboard-saas .ds-stat-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 4px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Funnel list */
+.dashboard-saas .ds-funnel-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dashboard-saas .ds-funnel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.dashboard-saas .ds-funnel-row strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* Lists */
+.dashboard-saas .ds-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-saas .ds-list-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color);
+  background: transparent;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  text-align: left;
+  color: inherit;
+  width: 100%;
+}
+
+.dashboard-saas .ds-list-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.dashboard-saas .ds-list-row:first-child { padding-top: 0; }
+
+.dashboard-saas button.ds-list-row:hover strong { color: #e11d48; }
+
+.dashboard-saas .ds-list-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  background: rgba(255, 77, 109, 0.1);
+  color: #e11d48;
+}
+
+.dashboard-saas .ds-list-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dashboard-saas .ds-list-copy strong {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-saas .ds-list-copy span {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dashboard-saas .ds-list-meta {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-saas .ds-empty {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Shortcuts */
+.dashboard-saas .ds-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dashboard-saas .ds-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dashboard-saas .ds-shortcut:hover {
+  border-color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.06);
+}
+
+.dashboard-saas .ds-shortcut-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.dashboard-saas .ds-shortcut strong {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dashboard-saas .ds-shortcut span {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+}
+
+/* Pills */
+.dashboard-saas .ds-pill-muted { background: rgba(100, 116, 139, 0.14); color: #64748b; }
+
+/* Alerts strip */
+.dashboard-saas .ds-alerts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.dashboard-saas .ds-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  text-decoration: none;
+  color: inherit;
+  font-size: 0.78rem;
+  transition: border-color 0.15s ease;
+}
+
+.dashboard-saas .ds-alert:hover { border-color: #cbd5e1; color: inherit; }
+
+.dashboard-saas .ds-alert > i { margin-top: 2px; flex-shrink: 0; }
+.dashboard-saas .ds-alert > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dashboard-saas .ds-alert strong { font-weight: 650; color: var(--text-primary); }
+.dashboard-saas .ds-alert span span { color: var(--text-secondary); }
+.dashboard-saas .ds-alert-critical { border-color: rgba(216, 43, 43, 0.35); }
+.dashboard-saas .ds-alert-critical > i { color: #d82b2b; }
+.dashboard-saas .ds-alert-warning > i, .dashboard-saas .ds-alert-high > i { color: #b8680a; }
+.dashboard-saas .ds-alert-info > i { color: #2563eb; }
+
+/* Funnel steps (overview rail) */
+.dashboard-saas .ds-funnel-steps { display: flex; flex-direction: column; gap: 12px; }
+.dashboard-saas .ds-funnel-step { display: flex; flex-direction: column; gap: 5px; }
+.dashboard-saas .ds-funnel-labels {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.dashboard-saas .ds-funnel-labels strong { color: var(--text-primary); font-weight: 650; font-variant-numeric: tabular-nums; }
+.dashboard-saas .ds-funnel-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--border-color);
+  overflow: hidden;
+}
+.dashboard-saas .ds-funnel-fill { height: 100%; border-radius: 999px; background: #2563eb; }
+.dashboard-saas .ds-funnel-meta { font-size: 0.68rem; color: var(--text-secondary); }
+
+/* Mini stats grid */
+.dashboard-saas .ds-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+.dashboard-saas .ds-mini-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-secondary);
+}
+.dashboard-saas .ds-mini-value {
+  display: block;
+  margin-top: 3px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-saas .ds-note { margin: 12px 0 0; font-size: 0.72rem; color: var(--text-secondary); }
+
+.dashboard-saas .ds-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.dashboard-saas .ds-link-btn:hover { color: var(--text-primary); border-color: #cbd5e1; }
+
+/* Dark mode tweaks */
+body.dark-mode .dashboard-saas .ds-kpi:hover,
+body.dark-mode .dashboard-saas .ds-shortcut:hover {
+  border-color: #334155;
+}
+
+body.dark-mode .dashboard-saas .ds-segmented button.active {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 1200px) {
+  .dashboard-saas .ds-grid-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-saas .ds-side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-saas .ds-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-saas .ds-grid-2,
+  .dashboard-saas .ds-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-saas .ds-quality-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .dashboard-saas .ds-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-saas .ds-shortcuts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard-saas .ds-chart-lg { height: 220px; }
+}

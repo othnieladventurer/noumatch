@@ -4,8 +4,10 @@ import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { installGlobalErrorHandler } from "../api/events";
 import { AuthProvider, useAuth } from "../auth/AuthProvider";
 import { AnimatedSplash } from "../components/AnimatedSplash";
+import { AccountRestrictedOverlay } from "../components/AccountRestricted";
 import { ThemeProvider, useTheme } from "../theme";
 
 /** Splash stays until the session is resolved, and at least long enough to see it. */
@@ -42,12 +44,17 @@ function RootStack() {
         <Stack.Screen name="profile/[id]" />
         <Stack.Screen name="ad/[id]" />
       </Stack>
+      <AccountRestrictedOverlay />
       <AnimatedSplash ready={status !== "loading" && minimumElapsed} />
     </View>
   );
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    installGlobalErrorHandler();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>

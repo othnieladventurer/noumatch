@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import API from '@/api/axios';
 
 const EMPTY_STATE_TS_KEY = 'nm_empty_state_ts';
 const REFRESH_COOLDOWN_MS = 10 * 60 * 1000;
@@ -13,6 +14,7 @@ export default function DiscoveryGrid({
   onRefresh,
   user,
   windowWidth,
+  deckSize,
 }) {
   const navigate = useNavigate();
   const cols = windowWidth >= 768 ? 3 : 2;
@@ -21,6 +23,45 @@ export default function DiscoveryGrid({
     const ts = localStorage.getItem(EMPTY_STATE_TS_KEY);
     return ts ? Date.now() - parseInt(ts, 10) >= REFRESH_COOLDOWN_MS : false;
   });
+  const [needed, setNeeded] = useState(null);
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState(false);
+  const canUnlock = deckSize > 0 && deckSize < 40;
+
+  const handleUnlock = async () => {
+    if (unlocking) return;
+    setUnlocking(true);
+    setUnlockError(false);
+    try {
+      const latest = await API.get('/users/profiles/');
+      const remaining = latest.data?.actions_needed ?? 3;
+      if (remaining > 0) {
+        setNeeded(remaining);
+      } else {
+        await API.post('/users/profiles/');
+        onRefresh();
+      }
+    } catch {
+      setUnlockError(true);
+    } finally {
+      setUnlocking(false);
+    }
+  };
+
+  const unlockButton = canUnlock ? (
+    <button onClick={handleUnlock} disabled={unlocking} style={{ minHeight: 48, padding: '0 24px', borderRadius: 24, border: '1px solid #EAE4E1', background: '#fff', color: '#D41455', fontWeight: 700 }}>
+      {unlocking ? 'Chargement…' : 'Voir 5 profils de plus →'}
+    </button>
+  ) : null;
+  const unlockDialog = needed !== null ? (
+    <div role="presentation" style={{ position: 'fixed', inset: 0, zIndex: 1000, display: 'grid', placeItems: 'center', padding: 24, background: 'rgba(0,0,0,.46)' }}>
+      <div role="dialog" aria-modal="true" aria-label="Découvrir plus de profils" style={{ width: '100%', maxWidth: 340, padding: 26, textAlign: 'center', borderRadius: 24, background: '#fff', color: '#101D3A' }}>
+        <strong style={{ fontSize: 18 }}>Encore un petit pas</strong>
+        <p style={{ marginTop: 12, lineHeight: 1.55, color: '#667085' }}>Choisissez encore {needed} profil{needed > 1 ? 's' : ''} avec J’aime, Passer ou Coup de cœur pour en découvrir 5 de plus.</p>
+        <button onClick={() => setNeeded(null)} style={{ minHeight: 44, padding: '0 24px', border: 0, borderRadius: 22, background: '#FCE4EC', color: '#D41455', fontWeight: 700 }}>Compris</button>
+      </div>
+    </div>
+  ) : null;
 
   useEffect(() => {
     if (!profilesLoading && profiles.length === 0) {
@@ -70,15 +111,21 @@ export default function DiscoveryGrid({
       }}>
         <div style={{ fontSize: '3.5rem', marginBottom: '16px' }}>💜</div>
         <h4 style={{ fontWeight: 700, marginBottom: '12px', lineHeight: 1.3 }}>
-          Tu as découvert tout le monde pour l'instant
+          {deckSize > 0 ? 'Envie de découvrir plus de profils ?' : "Tu as découvert tout le monde pour l'instant"}
         </h4>
         <p style={{ fontSize: '0.9rem', opacity: 0.75, maxWidth: '300px', lineHeight: 1.65, marginBottom: '6px' }}>
-          NouMatch grandit chaque jour en Haïti. De nouveaux profils arrivent régulièrement.
+          {deckSize > 0
+            ? 'Quelques choix suffisent pour continuer.'
+            : 'NouMatch grandit chaque jour en Haïti. De nouveaux profils arrivent régulièrement.'}
         </p>
         <p style={{ fontSize: '0.9rem', opacity: 0.75, maxWidth: '300px', lineHeight: 1.65, marginBottom: '28px' }}>
-          En attendant, invite tes amis pour agrandir la communauté !
+          {deckSize > 0
+            ? ''
+            : 'En attendant, invite tes amis pour agrandir la communauté !'}
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '280px' }}>
+          {unlockButton}
+          {unlockError && <span style={{ color: '#D41455', fontSize: 13 }}>Réessayez dans un instant.</span>}
           {inviteLink && (
             <button
               onClick={handleCopyInvite}
@@ -94,6 +141,7 @@ export default function DiscoveryGrid({
             </button>
           )}
         </div>
+        {unlockDialog}
       </div>
     );
   }
@@ -131,6 +179,9 @@ export default function DiscoveryGrid({
           </button>
         </div>
       )}
+      {!isLoadingMore && !hasMore && canUnlock && <div style={{ textAlign: 'center', padding: '24px 16px' }}>{unlockButton}</div>}
+      {unlockError && <div style={{ textAlign: 'center', color: '#D41455', fontSize: 13 }}>Réessayez dans un instant.</div>}
+      {unlockDialog}
     </div>
   );
 }

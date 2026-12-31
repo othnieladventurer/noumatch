@@ -84,6 +84,15 @@ class SendMessageView(generics.CreateAPIView):
     throttle_classes = [ChatSendMessageThrottle]
 
     def create(self, request, *args, **kwargs):
+        try:
+            from admin_dashboard.services.moderation import get_active_limitation
+            if get_active_limitation(request.user):
+                return Response(
+                    {"error": "Your account is currently restricted and cannot send messages.", "code": "account_limited"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+        except Exception:
+            pass
         conversation_id = self.kwargs.get("conversation_id")
         conversation = get_object_or_404(Conversation, id=conversation_id)
         if request.user not in [conversation.match.user1, conversation.match.user2]:

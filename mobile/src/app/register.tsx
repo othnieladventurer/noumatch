@@ -10,7 +10,7 @@ import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { Screen } from "../components/Screen";
 import { StepProgress } from "../components/StepProgress";
-import { colors, radius, spacing, useTheme, useThemedStyles, useTypography } from "../theme";
+import { colors, radius, spacing, useThemedStyles, useTypography } from "../theme";
 
 type Photo = { uri: string; name: string; type: string };
 type EmailState = { status: "idle" | "checking" | "ok" | "error"; message?: string };
@@ -42,7 +42,6 @@ function ageFromBirthDate(value: string): number | null {
 export default function RegisterScreen() {
   const styles = useThemedStyles(baseStyles);
   const type = useTypography();
-  const { isDark } = useTheme();
   const [step, setStep] = useState(1);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -192,7 +191,7 @@ export default function RegisterScreen() {
     <Screen>
       <Image
         source={require("../../assets/brand/logo-wordmark.png")}
-        style={[styles.logo, isDark && styles.logoDark]}
+        style={styles.logo}
         resizeMode="contain"
         accessibilityRole="image"
         accessibilityLabel="NouMatch"
@@ -360,7 +359,6 @@ const baseStyles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.lg,
   },
-  logoDark: { tintColor: "#F4F6FB" },
   title: {
     marginBottom: 6,
   },

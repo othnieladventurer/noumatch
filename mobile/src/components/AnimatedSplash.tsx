@@ -15,7 +15,7 @@ const LOGO_ASPECT = 1000 / 467;
  */
 export function AnimatedSplash({ ready }: { ready: boolean }) {
   const { width } = useWindowDimensions();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const logoWidth = Math.min(Math.max(width * 0.58, 210), 320);
 
   const rise = useRef(new Animated.Value(0)).current;
@@ -83,7 +83,6 @@ export function AnimatedSplash({ ready }: { ready: boolean }) {
             width: logoWidth,
             height: logoWidth / LOGO_ASPECT,
             opacity: rise,
-            tintColor: isDark ? "#F4F6FB" : undefined,
             transform: [
               { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) },
               { scale: rise.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },

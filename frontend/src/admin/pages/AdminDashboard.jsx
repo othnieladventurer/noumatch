@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
 import AdminTopNav from '../components/AdminTopNav';
 import AdminPageSpinner from '../components/AdminPageSpinner';
 import './AdminDashboard.css';
+import './AdminDashboardHome.css';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -99,7 +100,7 @@ export default function AdminDashboard() {
         try {
           const analyticsRes = await adminRequest({ method: 'get', url: `${API_BASE}/analytics/` });
           setAnalytics(analyticsRes.data);
-        } catch (_e) {
+        } catch {
           // analytics failure doesn't break the dashboard
         }
       } catch (err) {
@@ -305,13 +306,6 @@ export default function AdminDashboard() {
   const stickinessPercent = Math.min(100, Math.max(0, Number((stickinessRatio * 100).toFixed(1))));
   const chartTextColor = darkMode ? '#dbe4f0' : '#334155';
   const chartGridColor = darkMode ? 'rgba(148, 163, 184, 0.18)' : 'rgba(100, 116, 139, 0.18)';
-  const womenRatio = Number(registrationBalance.women_registered_ratio || 0);
-  const menRatio = Number(registrationBalance.men_registered_ratio || 0);
-  const totalAlerts = Number(safeMetrics.recent_blocks?.length || 0) + Number((safeMetrics.position_performance || []).filter((item) => Number(item.pass_rate || 0) >= 65).length || 0);
-  const topPosition = safeMetrics.position_performance?.[0];
-  const strongestProfile = safeMetrics.top_performing_profiles?.[0];
-  const topScoredProfile = safeMetrics.top_scored_users?.[0];
-
   const chartLabels = activeSeries.map((item) => item.date.slice(5));
   const dauWauMauLineData = {
     labels: chartLabels,
@@ -373,21 +367,6 @@ export default function AdminDashboard() {
     ],
   };
 
-  const audienceMixData = {
-    labels: ['Women', 'Men', 'Other'],
-    datasets: [
-      {
-        data: [
-          registrationBalance.women_registered_count || 0,
-          registrationBalance.men_registered_count || 0,
-          registrationBalance.other_registered_count || 0,
-        ],
-        backgroundColor: ['#fb7185', '#60a5fa', '#cbd5e1'],
-        borderWidth: 0,
-      },
-    ],
-  };
-
   const engagementPulseData = {
     labels: ['Likes', 'Passes', 'Matches'],
     datasets: [
@@ -440,89 +419,93 @@ export default function AdminDashboard() {
     },
   };
 
-  const doughnutOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '72%',
-    plugins: {
-      legend: {
-        position: 'bottom',
-        labels: {
-          color: chartTextColor,
-          usePointStyle: true,
-          boxWidth: 10,
-          padding: 18,
-        },
-      },
-    },
-  };
+  const RANGE_OPTIONS = [7, 14, 30, 60, 90];
+  const activeRangeDays = (() => {
+    const from = new Date(`${activeUserFilters.dateFrom}T12:00:00Z`);
+    const to = new Date(`${activeUserFilters.dateTo}T12:00:00Z`);
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return null;
+    return Math.round((to - from) / 86400000) + 1;
+  })();
 
-  const spotlightCards = [
+  const blocksToday = Number(safeMetrics.recent_blocks?.length || 0);
+  const riskyPositions = (safeMetrics.position_performance || []).filter((item) => Number(item.pass_rate || 0) >= 65).length;
+  const attentionCount = blocksToday + riskyPositions;
+  const femaleRatio = Number(analytics?.gender_ratio?.female ?? 0);
+  const maleRatio = Number(analytics?.gender_ratio?.male ?? 0);
+  const minorityRatio = Math.min(femaleRatio, maleRatio);
+  const balanceState = minorityRatio >= 40 ? 'good' : minorityRatio >= 30 ? 'watch' : 'risk';
+  const balanceLabel = balanceState === 'good' ? 'Healthy' : balanceState === 'watch' ? 'Watch' : 'At risk';
+  const lastSeriesPoint = activeSeries[activeSeries.length - 1];
+  const dauLatest = lastSeriesPoint?.dau ?? safeMetrics.active_today ?? 0;
+
+  const kpiCards = [
     {
-      eyebrow: 'Audience',
-      title: formatNumber(safeMetrics.total_users),
-      subtitle: `${formatNumber(safeMetrics.active_today)} active today`,
-      detail: `${formatPercentValue(safeMetrics.match_rate || 0)} match rate`,
+      label: 'Total users',
+      value: formatNumber(safeMetrics.total_users),
+      sub: `${formatNumber(safeMetrics.active_today)} active today`,
       icon: 'fas fa-users',
-      tone: 'primary',
-      actionLabel: 'Open users',
+      tone: 'blue',
       onClick: () => navigate('/admin/users'),
     },
     {
-      eyebrow: 'Engagement',
-      title: formatNumber(safeMetrics.likes_today || 0),
-      subtitle: `${formatNumber(safeMetrics.matches_today || 0)} matches today`,
-      detail: `${formatNumber(safeMetrics.passes_today || 0)} passes to review`,
+      label: 'Active today',
+      value: formatNumber(dauLatest),
+      sub: `${formatPercentValue(stickinessPercent)} stickiness (DAU/MAU)`,
+      icon: 'fas fa-bolt',
+      tone: 'violet',
+      onClick: () => navigate('/admin/analytics/performance'),
+    },
+    {
+      label: 'Likes today',
+      value: formatNumber(safeMetrics.likes_today || 0),
+      sub: `${formatNumber(safeMetrics.passes_today || 0)} passes today`,
       icon: 'fas fa-heart',
-      tone: 'danger',
-      actionLabel: 'View swipe stats',
+      tone: 'rose',
       onClick: () => navigate('/admin/swipe-stats'),
     },
     {
-      eyebrow: 'Trust and quality',
-      title: formatPercentValue(stickinessPercent, 1),
-      subtitle: `${formatNumber(safeMetrics.high_scoring_users || 0)} high-scoring users`,
-      detail: `${formatNumber(totalAlerts)} attention points`,
-      icon: 'fas fa-shield-heart',
-      tone: 'success',
-      actionLabel: 'Open performance',
-      onClick: () => navigate('/admin/analytics/performance'),
+      label: 'Matches today',
+      value: formatNumber(safeMetrics.matches_today || 0),
+      sub: `${formatPercentValue(safeMetrics.match_rate || 0)} match rate`,
+      icon: 'fas fa-link',
+      tone: 'teal',
+      onClick: () => navigate('/admin/matches-today'),
+    },
+    {
+      label: 'Needs attention',
+      value: formatNumber(attentionCount),
+      sub: `${blocksToday} blocks · ${riskyPositions} feed risk${riskyPositions === 1 ? '' : 's'}`,
+      icon: 'fas fa-shield-halved',
+      tone: 'amber',
+      onClick: () => navigate('/admin/reports'),
     },
   ];
 
-  const quickActions = [
-    { label: 'Users', helper: 'Profiles, moderation, access', icon: 'fas fa-user-group', onClick: () => navigate('/admin/users') },
-    { label: 'Reports', helper: 'Escalations and case triage', icon: 'fas fa-flag', onClick: () => navigate('/admin/reports') },
-    { label: 'Message Center', helper: 'Support, chats, and email delivery', icon: 'fas fa-comments', onClick: () => navigate('/admin/messages') },
-    { label: 'Waitlist', helper: 'Invites and contact campaigns', icon: 'fas fa-clipboard-list', onClick: () => navigate('/admin/waitlist') },
+  const shortcuts = [
+    { label: 'Users', helper: 'Profiles & access', icon: 'fas fa-user-group', to: '/admin/users' },
+    { label: 'Reports', helper: 'Cases & escalations', icon: 'fas fa-flag', to: '/admin/reports' },
+    { label: 'Messages', helper: 'Support & inbox', icon: 'fas fa-comments', to: '/admin/messages' },
+    { label: 'Waitlist', helper: 'Invites & campaigns', icon: 'fas fa-clipboard-list', to: '/admin/waitlist' },
   ];
 
-  const focusItems = useMemo(() => ([
-    {
-      label: 'Audience balance',
-      value: `${formatPercentValue(womenRatio)} women / ${formatPercentValue(menRatio)} men`,
-      helper: 'Current registration mix compared with the 55 / 45 target.',
-      status: womenRatio >= 52 && womenRatio <= 58 ? 'good' : 'watch',
-    },
-    {
-      label: 'Best converting profile',
-      value: strongestProfile ? strongestProfile.user_email : 'No data yet',
-      helper: strongestProfile ? `${strongestProfile.like_rate}% like rate across ${formatNumber(strongestProfile.impressions)} impressions.` : 'No ranking data returned yet.',
-      status: strongestProfile ? 'good' : 'neutral',
-    },
-    {
-      label: 'Top quality account',
-      value: topScoredProfile ? topScoredProfile.full_name : 'No data yet',
-      helper: topScoredProfile ? `Score ${topScoredProfile.overall_score} with ${formatNumber(topScoredProfile.total_points)} points.` : 'Scoring data is not available yet.',
-      status: topScoredProfile ? 'good' : 'neutral',
-    },
-    {
-      label: 'Feed friction',
-      value: topPosition ? `${formatPercentValue(topPosition.pass_rate)} pass rate at top position` : 'No position data yet',
-      helper: topPosition ? `${formatPercentValue(topPosition.like_rate)} like rate on the first visible slot.` : 'Feed position analytics are not available yet.',
-      status: topPosition && Number(topPosition.pass_rate || 0) >= 65 ? 'risk' : 'good',
-    },
-  ]), [menRatio, strongestProfile, topPosition, topScoredProfile, womenRatio]);
+  const genderDonutData = {
+    labels: ['Women', 'Men'],
+    datasets: [
+      {
+        data: [femaleRatio, maleRatio],
+        backgroundColor: ['#fb7185', '#818cf8'],
+        borderWidth: 0,
+        hoverOffset: 3,
+      },
+    ],
+  };
+
+  const miniDonutOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: { legend: { display: false } },
+  };
 
   return (
     <div className={`admin-dashboard ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -530,364 +513,341 @@ export default function AdminDashboard() {
       <main className="admin-main">
         <AdminTopNav darkMode={darkMode} setDarkMode={setDarkMode} pageTitle="Dashboard" />
 
-        {loading && (
-          <div className="px-4 pt-3">
-            <AdminPageSpinner label="Loading dashboard..." />
+        <div className="admin-page-shell dashboard-saas">
+          <div className="ds-toolbar">
+            <div className="ds-heading">
+              <h1>Overview</h1>
+              <p>
+                {activeUserFilters.dateFrom} → {activeUserFilters.dateTo}
+                {activeRangeDays ? ` · ${activeRangeDays} days` : ''}
+              </p>
+            </div>
+            <div className="ds-toolbar-controls">
+              <div className="ds-segmented" role="group" aria-label="Date range">
+                {RANGE_OPTIONS.map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    className={activeRangeDays === days ? 'active' : ''}
+                    onClick={() => setQuickRange(days)}
+                  >
+                    {days}D
+                  </button>
+                ))}
+              </div>
+              <input
+                type="date"
+                className="ds-date"
+                aria-label="From date"
+                value={activeUserFilters.dateFrom}
+                max={activeUserFilters.dateTo}
+                onChange={(e) => handleActiveFilterDate('dateFrom', e.target.value)}
+              />
+              <input
+                type="date"
+                className="ds-date"
+                aria-label="To date"
+                value={activeUserFilters.dateTo}
+                min={activeUserFilters.dateFrom}
+                onChange={(e) => handleActiveFilterDate('dateTo', e.target.value)}
+              />
+              <button
+                type="button"
+                className="ds-icon-btn"
+                title="Refresh"
+                aria-label="Refresh dashboard"
+                onClick={() => window.dispatchEvent(new Event('admin:refresh-page'))}
+              >
+                <i className="fas fa-rotate-right"></i>
+              </button>
+              {(loading || activeUsersLoading) && (
+                <span className="ds-refreshing">
+                  <i className="fas fa-circle-notch fa-spin"></i> Updating
+                </span>
+              )}
+            </div>
           </div>
-        )}
 
-        {error && (
-          <div className="px-4 pt-3">
+          {error && (
             <div className="alert alert-danger mb-0">
               <i className="fas fa-exclamation-triangle me-2"></i>
               {error}
             </div>
-          </div>
-        )}
-
-        <div className="admin-page-shell dashboard-premium-shell">
-          {/* ── Gender balance status bar ── */}
-          {analytics && (() => {
-            const female = analytics.gender_ratio?.female ?? 0;
-            const male = analytics.gender_ratio?.male ?? 0;
-            const minority = Math.min(female, male);
-            const isHealthy = minority >= 40;
-            const isWatch = minority >= 30 && minority < 40;
-            const color = isHealthy ? '#1E7D48' : isWatch ? '#B8680A' : '#D82B2B';
-            const bg = isHealthy ? (darkMode ? 'rgba(30,125,72,0.18)' : '#F0FBF4') : isWatch ? (darkMode ? 'rgba(184,104,10,0.18)' : '#FEF9ED') : (darkMode ? 'rgba(216,43,43,0.18)' : '#FEF0EF');
-            return (
-              <div style={{
-                display: 'flex', alignItems: 'center', gap: 12,
-                background: bg, border: `1px solid ${color}22`,
-                borderRadius: 10, padding: '10px 16px', marginBottom: 20,
-              }}>
-                {!isHealthy && <i className="fas fa-triangle-exclamation" style={{ color, fontSize: 14, flexShrink: 0 }} />}
-                <span style={{ fontWeight: 600, fontSize: '0.82rem', color, flexShrink: 0 }}>Équilibre H/F</span>
-                <span style={{ fontSize: '0.82rem', color, fontWeight: 500 }}>
-                  {female}% Femme · {male}% Homme
-                </span>
-                <div style={{ flex: 1, height: 6, background: 'var(--border-color)', borderRadius: 3, overflow: 'hidden', minWidth: 60 }}>
-                  <div style={{ width: `${female}%`, height: '100%', background: '#FF2D55', borderRadius: 3 }} />
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* ── Gender donut ── */}
-          {analytics?.gender_ratio && (
-            <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: 16, marginBottom: 24 }}>
-              <div style={{ background: 'var(--card-bg)', borderRadius: 12, border: '1px solid var(--border-color)', padding: '20px 20px 12px' }}>
-                <p style={{ margin: '0 0 8px', fontWeight: 700, fontSize: '0.82rem', color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                  Répartition par genre
-                </p>
-                <div style={{ display: 'flex', gap: 16, marginBottom: 10 }}>
-                  {[
-                    { label: `Femme ${analytics.gender_ratio.female}%`, color: '#FF2D55' },
-                    { label: `Homme ${analytics.gender_ratio.male}%`, color: '#8B30C9' },
-                  ].map(({ label, color }) => (
-                    <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      <span style={{ width: 10, height: 10, background: color, display: 'inline-block', borderRadius: 2, flexShrink: 0 }} />
-                      {label}
-                    </div>
-                  ))}
-                </div>
-                <div style={{ height: 160 }}>
-                  <Doughnut
-                    data={{
-                      labels: ['Femme', 'Homme'],
-                      datasets: [{
-                        data: [analytics.gender_ratio.female, analytics.gender_ratio.male],
-                        backgroundColor: ['#FF2D55', '#8B30C9'],
-                        borderColor: ['#FF2D55', '#8B30C9'],
-                        borderWidth: 0,
-                        hoverOffset: 4,
-                      }],
-                    }}
-                    options={{
-                      responsive: true,
-                      maintainAspectRatio: false,
-                      plugins: {
-                        legend: { display: false },
-                        tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed}%` } },
-                      },
-                      cutout: '65%',
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
           )}
 
-          <section className="dashboard-spotlight-grid">
-            {spotlightCards.map((card) => (
-              <button key={card.eyebrow} type="button" className={`dashboard-spotlight-card tone-${card.tone}`} onClick={card.onClick}>
-                <div className="dashboard-spotlight-top">
-                  <span className="dashboard-spotlight-eyebrow">{card.eyebrow}</span>
-                  <div className="dashboard-spotlight-icon">
-                    <i className={card.icon}></i>
-                  </div>
-                </div>
-                <div className="dashboard-spotlight-value">{card.title}</div>
-                <div className="dashboard-spotlight-subtitle">{card.subtitle}</div>
-                <div className="dashboard-spotlight-footer">
-                  <span>{card.detail}</span>
-                  <strong>{card.actionLabel}</strong>
-                </div>
-              </button>
-            ))}
-          </section>
-
-          <section className="dashboard-insight-grid">
-            <div className="dashboard-chart-panel dashboard-chart-panel-hero">
-              <div className="dashboard-panel-header">
-                <div>
-                  <span className="dashboard-panel-kicker">Platform momentum</span>
-                  <h3>Active users trend</h3>
-                  <p>DAU, WAU, and MAU in one chart so staff can understand momentum without comparing multiple cards.</p>
-                </div>
-                <div className="dashboard-filter-actions">
-                  <div className="quick-range-buttons">
-                    <button className="btn btn-sm btn-outline-secondary" onClick={() => setQuickRange(30)}>30D</button>
-                    <button className="btn btn-sm btn-outline-secondary" onClick={() => setQuickRange(60)}>60D</button>
-                    <button className="btn btn-sm btn-outline-secondary" onClick={() => setQuickRange(90)}>90D</button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="analytics-filters-row dashboard-premium-filters">
-                <div>
-                  <label className="form-label mb-1">From</label>
-                  <input
-                    type="date"
-                    className="form-control"
-                    value={activeUserFilters.dateFrom}
-                    max={activeUserFilters.dateTo}
-                    onChange={(e) => handleActiveFilterDate('dateFrom', e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label mb-1">To</label>
-                  <input
-                    type="date"
-                    className="form-control"
-                    value={activeUserFilters.dateTo}
-                    min={activeUserFilters.dateFrom}
-                    onChange={(e) => handleActiveFilterDate('dateTo', e.target.value)}
-                  />
-                </div>
-                <div className="action-chip-wrap">
-                  <label className="form-label mb-1">Actions included</label>
-                  <div className="action-chip-list">
-                    {ACTIVE_ACTIONS.map((action) => (
-                      <button
-                        key={action}
-                        type="button"
-                        className={`action-chip ${activeUserFilters.actions.includes(action) ? 'active' : ''}`}
-                        onClick={() => toggleActionFilter(action)}
-                      >
-                        {action}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {activeUsersError && (
-                <div className="alert alert-danger mt-3 mb-0">
-                  <i className="fas fa-exclamation-triangle me-2"></i>
-                  {activeUsersError}
-                </div>
-              )}
-              {activeUsersLoading && (
-                <div className="mt-3"><AdminPageSpinner label="Refreshing analytics charts..." /></div>
-              )}
-
-              <div className="dashboard-hero-chart">
-                <Line data={dauWauMauLineData} options={lineOptions} />
-              </div>
-            </div>
-
-            <aside className="dashboard-command-panel">
-              <div className="dashboard-panel-header">
-                <div>
-                  <span className="dashboard-panel-kicker">Staff guidance</span>
-                  <h3>What deserves attention</h3>
-                  <p>Short insights instead of more numbers.</p>
-                </div>
-              </div>
-
-              <div className="dashboard-focus-list">
-                {focusItems.map((item) => (
-                  <div key={item.label} className={`dashboard-focus-item status-${item.status}`}>
-                    <div className="dashboard-focus-copy">
-                      <span>{item.label}</span>
-                      <strong>{item.value}</strong>
-                      <p>{item.helper}</p>
+          {loading && !metrics ? (
+            <AdminPageSpinner label="Loading dashboard..." />
+          ) : (
+            <>
+              <section className="ds-kpi-grid">
+                {kpiCards.map((card) => (
+                  <button key={card.label} type="button" className="ds-kpi" onClick={card.onClick}>
+                    <div className="ds-kpi-top">
+                      <span className="ds-kpi-label">{card.label}</span>
+                      <span className={`ds-kpi-icon tone-${card.tone}`}>
+                        <i className={card.icon}></i>
+                      </span>
                     </div>
-                    <div className="dashboard-focus-indicator"></div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="dashboard-mini-chart-grid">
-                <div className="dashboard-mini-chart-card">
-                  <div className="dashboard-mini-header">
-                    <h4>Audience mix</h4>
-                    <span>{formatNumber(safeMetrics.total_users)} users</span>
-                  </div>
-                  <div className="dashboard-mini-chart">
-                    <Doughnut data={audienceMixData} options={doughnutOptions} />
-                  </div>
-                </div>
-
-                <div className="dashboard-mini-chart-card">
-                  <div className="dashboard-mini-header">
-                    <h4>Today’s pulse</h4>
-                    <span>{formatPercentValue(safeMetrics.match_rate || 0)} match rate</span>
-                  </div>
-                  <div className="dashboard-mini-chart">
-                    <Doughnut data={engagementPulseData} options={doughnutOptions} />
-                  </div>
-                </div>
-              </div>
-            </aside>
-          </section>
-
-          <section className="dashboard-secondary-grid">
-            <div className="dashboard-chart-panel">
-              <div className="dashboard-panel-header">
-                <div>
-                  <span className="dashboard-panel-kicker">Behavior mix</span>
-                  <h3>How people are spending activity</h3>
-                  <p>Daily unique-user activity split across login, views, likes, and messages.</p>
-                </div>
-              </div>
-              <div className="dashboard-secondary-chart">
-                <Bar data={activityMixData} options={stackedBarOptions} />
-              </div>
-            </div>
-
-            <div className="dashboard-chart-panel">
-              <div className="dashboard-panel-header">
-                <div>
-                  <span className="dashboard-panel-kicker">Conversion path</span>
-                  <h3>Where the funnel tightens</h3>
-                  <p>A simple view of progression from activity to deeper engagement.</p>
-                </div>
-              </div>
-              <div className="dashboard-secondary-chart">
-                <Bar data={funnelData} options={funnelOptions} />
-              </div>
-              <div className="funnel-list">
-                {funnelSteps.map((step) => (
-                  <div key={step.step} className="funnel-item">
-                    <span>{step.step}</span>
-                    <span>{formatNumber(step.users)} users · {step.conversion_from_previous}%</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          <section className="dashboard-summary-band">
-            <div className="dashboard-stat-card">
-              <span className="dashboard-stat-label">User scoring</span>
-              <strong>{Number(safeMetrics.avg_user_score || 0).toFixed(1)}</strong>
-              <p>Average quality score across the user base.</p>
-            </div>
-            <div className="dashboard-stat-card">
-              <span className="dashboard-stat-label">Trust health</span>
-              <strong>{Number(safeMetrics.avg_trust_score || 0).toFixed(1)}</strong>
-              <p>Average trust score for moderation confidence.</p>
-            </div>
-            <div className="dashboard-stat-card">
-              <span className="dashboard-stat-label">Ranking strength</span>
-              <strong>{Number(safeMetrics.avg_ranking_score || 0).toFixed(1)}</strong>
-              <p>Average ranking score across impression flows.</p>
-            </div>
-            <div className="dashboard-stat-card">
-              <span className="dashboard-stat-label">Top-slot like rate</span>
-              <strong>{formatPercentValue(safeMetrics.position1_like_rate || 0)}</strong>
-              <p>Like rate on the most visible feed position.</p>
-            </div>
-          </section>
-
-          <section className="dashboard-bottom-grid">
-            <div className="dashboard-data-panel">
-              <div className="dashboard-panel-header">
-                <div>
-                  <span className="dashboard-panel-kicker">Quick access</span>
-                  <h3>Operational shortcuts</h3>
-                  <p>Jump straight into the parts of the admin tool staff use most often.</p>
-                </div>
-              </div>
-              <div className="dashboard-quick-actions">
-                {quickActions.map((action) => (
-                  <button key={action.label} type="button" className="dashboard-quick-action" onClick={action.onClick}>
-                    <div className="dashboard-quick-icon"><i className={action.icon}></i></div>
-                    <div className="dashboard-quick-copy">
-                      <strong>{action.label}</strong>
-                      <span>{action.helper}</span>
-                    </div>
-                    <i className="fas fa-arrow-right"></i>
+                    <div className="ds-kpi-value">{card.value}</div>
+                    <div className="ds-kpi-sub">{card.sub}</div>
                   </button>
                 ))}
-              </div>
-            </div>
+              </section>
 
-            <div className="dashboard-data-panel">
-              <div className="dashboard-panel-header">
-                <div>
-                  <span className="dashboard-panel-kicker">Recent trust events</span>
-                  <h3>Blocks and top performers</h3>
-                  <p>Compact snapshots staff can scan fast.</p>
-                </div>
-              </div>
-
-              <div className="dashboard-list-card">
-                <h4>Recent blocks</h4>
-                {safeMetrics.recent_blocks?.length > 0 ? (
-                  <div className="dashboard-event-list">
-                    {safeMetrics.recent_blocks.slice(0, 4).map((block) => (
-                      <button key={block.id} type="button" className="dashboard-event-item" onClick={() => navigate(`/admin/users/detail/${block.blocker_id}`)}>
-                        <div>
-                          <strong>{block.blocker_name}</strong>
-                          <span>Blocked {block.blocked_name}</span>
-                        </div>
-                        <small>{new Date(block.created_at).toLocaleString()}</small>
-                      </button>
-                    ))}
+              <section className="ds-grid-main">
+                <div className="ds-card">
+                  <div className="ds-card-head">
+                    <div>
+                      <h3 className="ds-card-title">Active users</h3>
+                      <p className="ds-card-sub">DAU · WAU · MAU</p>
+                    </div>
+                    <div className="ds-chip-row" aria-label="Actions included">
+                      {ACTIVE_ACTIONS.map((action) => (
+                        <button
+                          key={action}
+                          type="button"
+                          className={`ds-chip ${activeUserFilters.actions.includes(action) ? 'active' : ''}`}
+                          onClick={() => toggleActionFilter(action)}
+                        >
+                          {action}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                ) : (
-                  <div className="admin-empty-state"><i className="fas fa-check-circle"></i><span>No blocks recorded yet.</span></div>
-                )}
-              </div>
+                  {activeUsersError && (
+                    <div className="alert alert-danger py-2 small">
+                      <i className="fas fa-exclamation-triangle me-2"></i>
+                      {activeUsersError}
+                    </div>
+                  )}
+                  <div className="ds-chart-lg">
+                    <Line data={dauWauMauLineData} options={lineOptions} />
+                  </div>
+                </div>
 
-              <div className="dashboard-list-card">
-                <h4>Top profiles</h4>
-                {safeMetrics.top_performing_profiles?.length > 0 ? (
-                  <div className="dashboard-rank-list">
-                    {safeMetrics.top_performing_profiles.slice(0, 4).map((profile, index) => (
-                      <div key={profile.user_id} className="dashboard-rank-item">
-                        <span className="dashboard-rank-index">0{index + 1}</span>
-                        <div className="dashboard-rank-copy">
-                          <strong>{profile.user_email}</strong>
-                          <span>{formatNumber(profile.impressions)} impressions</span>
+                <aside className="ds-side">
+                  <div className="ds-card">
+                    <div className="ds-card-head">
+                      <div>
+                        <h3 className="ds-card-title">Gender balance</h3>
+                        <p className="ds-card-sub">{formatNumber(safeMetrics.total_users)} registered</p>
+                      </div>
+                      <span className={`ds-pill ds-pill-${balanceState}`}>{balanceLabel}</span>
+                    </div>
+                    {analytics?.gender_ratio ? (
+                      <div className="ds-donut-wrap">
+                        <div className="ds-donut">
+                          <Doughnut data={genderDonutData} options={miniDonutOptions} />
                         </div>
-                        <span className="dashboard-rank-metric">{profile.like_rate}% like rate</span>
+                        <div className="ds-legend">
+                          <div className="ds-legend-row">
+                            <span className="ds-legend-name">
+                              <span className="ds-dot" style={{ background: '#fb7185' }}></span>Women
+                            </span>
+                            <strong>
+                              {femaleRatio}% · {formatNumber(registrationBalance.women_registered_count)}
+                            </strong>
+                          </div>
+                          <div className="ds-legend-row">
+                            <span className="ds-legend-name">
+                              <span className="ds-dot" style={{ background: '#818cf8' }}></span>Men
+                            </span>
+                            <strong>
+                              {maleRatio}% · {formatNumber(registrationBalance.men_registered_count)}
+                            </strong>
+                          </div>
+                          {registrationBalance.other_registered_count > 0 && (
+                            <div className="ds-legend-row">
+                              <span className="ds-legend-name">
+                                <span className="ds-dot" style={{ background: '#cbd5e1' }}></span>Other
+                              </span>
+                              <strong>{formatNumber(registrationBalance.other_registered_count)}</strong>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="ds-empty">
+                        <i className="fas fa-circle-info"></i> No gender data yet.
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="ds-card">
+                    <div className="ds-card-head">
+                      <div>
+                        <h3 className="ds-card-title">Today’s pulse</h3>
+                        <p className="ds-card-sub">{formatPercentValue(safeMetrics.match_rate || 0)} match rate</p>
+                      </div>
+                    </div>
+                    <div className="ds-donut-wrap">
+                      <div className="ds-donut">
+                        <Doughnut data={engagementPulseData} options={miniDonutOptions} />
+                      </div>
+                      <div className="ds-legend">
+                        <div className="ds-legend-row">
+                          <span className="ds-legend-name">
+                            <span className="ds-dot" style={{ background: '#f43f5e' }}></span>Likes
+                          </span>
+                          <strong>{formatNumber(safeMetrics.likes_today || 0)}</strong>
+                        </div>
+                        <div className="ds-legend-row">
+                          <span className="ds-legend-name">
+                            <span className="ds-dot" style={{ background: '#94a3b8' }}></span>Passes
+                          </span>
+                          <strong>{formatNumber(safeMetrics.passes_today || 0)}</strong>
+                        </div>
+                        <div className="ds-legend-row">
+                          <span className="ds-legend-name">
+                            <span className="ds-dot" style={{ background: '#14b8a6' }}></span>Matches
+                          </span>
+                          <strong>{formatNumber(safeMetrics.matches_today || 0)}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </aside>
+              </section>
+
+              <section className="ds-grid-2">
+                <div className="ds-card">
+                  <div className="ds-card-head">
+                    <div>
+                      <h3 className="ds-card-title">Activity mix</h3>
+                      <p className="ds-card-sub">Daily unique users by action</p>
+                    </div>
+                  </div>
+                  <div className="ds-chart-md">
+                    <Bar data={activityMixData} options={stackedBarOptions} />
+                  </div>
+                </div>
+
+                <div className="ds-card">
+                  <div className="ds-card-head">
+                    <div>
+                      <h3 className="ds-card-title">Conversion funnel</h3>
+                      <p className="ds-card-sub">Unique users per step</p>
+                    </div>
+                  </div>
+                  <div className="ds-chart-sm">
+                    <Bar data={funnelData} options={funnelOptions} />
+                  </div>
+                  <div className="ds-funnel-rows">
+                    {funnelSteps.map((step) => (
+                      <div key={step.step} className="ds-funnel-row">
+                        <strong>{step.step}</strong>
+                        <span>
+                          {formatNumber(step.users)} users · {step.conversion_from_previous}%
+                        </span>
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="admin-empty-state"><i className="fas fa-chart-line"></i><span>No ranking data available yet.</span></div>
-                )}
-              </div>
-            </div>
-          </section>
+                </div>
+              </section>
 
-          <footer className="admin-footer">
-            <small>NouMatch Admin Dashboard &copy; {new Date().getFullYear()}</small>
-          </footer>
+              <section className="ds-quality-grid">
+                <div className="ds-stat">
+                  <div className="ds-stat-label">Avg user score</div>
+                  <div className="ds-stat-value">{Number(safeMetrics.avg_user_score || 0).toFixed(1)}</div>
+                </div>
+                <div className="ds-stat">
+                  <div className="ds-stat-label">Avg trust score</div>
+                  <div className="ds-stat-value">{Number(safeMetrics.avg_trust_score || 0).toFixed(1)}</div>
+                </div>
+                <div className="ds-stat">
+                  <div className="ds-stat-label">Avg ranking score</div>
+                  <div className="ds-stat-value">{Number(safeMetrics.avg_ranking_score || 0).toFixed(1)}</div>
+                </div>
+                <div className="ds-stat">
+                  <div className="ds-stat-label">Top-slot like rate</div>
+                  <div className="ds-stat-value">{formatPercentValue(safeMetrics.position1_like_rate || 0)}</div>
+                </div>
+              </section>
+
+              <section className="ds-grid-3">
+                <div className="ds-card">
+                  <div className="ds-card-head">
+                    <div>
+                      <h3 className="ds-card-title">Recent blocks</h3>
+                      <p className="ds-card-sub">Latest trust events</p>
+                    </div>
+                  </div>
+                  {safeMetrics.recent_blocks?.length > 0 ? (
+                    <div className="ds-list">
+                      {safeMetrics.recent_blocks.slice(0, 5).map((block) => (
+                        <button
+                          key={block.id}
+                          type="button"
+                          className="ds-list-row"
+                          onClick={() => navigate(`/admin/users/detail/${block.blocker_id}`)}
+                        >
+                          <span className="ds-list-avatar">{(block.blocker_name || '?').charAt(0).toUpperCase()}</span>
+                          <span className="ds-list-copy">
+                            <strong>{block.blocker_name}</strong>
+                            <span>Blocked {block.blocked_name}</span>
+                          </span>
+                          <span className="ds-list-meta">{new Date(block.created_at).toLocaleDateString()}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="ds-empty">
+                      <i className="fas fa-circle-check"></i> No blocks recorded.
+                    </div>
+                  )}
+                </div>
+
+                <div className="ds-card">
+                  <div className="ds-card-head">
+                    <div>
+                      <h3 className="ds-card-title">Top profiles</h3>
+                      <p className="ds-card-sub">By like rate</p>
+                    </div>
+                  </div>
+                  {safeMetrics.top_performing_profiles?.length > 0 ? (
+                    <div className="ds-list">
+                      {safeMetrics.top_performing_profiles.slice(0, 5).map((profile, index) => (
+                        <div key={profile.user_id} className="ds-list-row">
+                          <span className="ds-list-avatar">{index + 1}</span>
+                          <span className="ds-list-copy">
+                            <strong>{profile.user_email}</strong>
+                            <span>{formatNumber(profile.impressions)} impressions</span>
+                          </span>
+                          <span className="ds-list-meta">{profile.like_rate}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="ds-empty">
+                      <i className="fas fa-chart-line"></i> No ranking data yet.
+                    </div>
+                  )}
+                </div>
+
+                <div className="ds-card">
+                  <div className="ds-card-head">
+                    <div>
+                      <h3 className="ds-card-title">Shortcuts</h3>
+                      <p className="ds-card-sub">Most used sections</p>
+                    </div>
+                  </div>
+                  <div className="ds-shortcuts">
+                    {shortcuts.map((action) => (
+                      <button key={action.label} type="button" className="ds-shortcut" onClick={() => navigate(action.to)}>
+                        <span className="ds-shortcut-icon">
+                          <i className={action.icon}></i>
+                        </span>
+                        <span>
+                          <strong>{action.label}</strong>
+                          <span>{action.helper}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            </>
+          )}
         </div>
       </main>
     </div>

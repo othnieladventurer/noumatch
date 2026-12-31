@@ -5,7 +5,7 @@ import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from "r
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
-import { colors, radius, spacing, useTheme, useThemedStyles, useTypography } from "../theme";
+import { colors, radius, spacing, useThemedStyles, useTypography } from "../theme";
 
 // Native aspect ratio of the cropped wordmark, so `contain` never letterboxes
 // and the logo's first pixel sits exactly on the content margin.
@@ -26,7 +26,6 @@ export default function WelcomeScreen() {
   const { width, height } = useWindowDimensions();
   const styles = useThemedStyles(baseStyles);
   const type = useTypography();
-  const { isDark } = useTheme();
   const [photoFailed, setPhotoFailed] = useState(false);
 
   if (status === "loading") return null;
@@ -46,7 +45,7 @@ export default function WelcomeScreen() {
       <View style={styles.header}>
         <Image
           source={require("../../assets/brand/logo-wordmark.png")}
-          style={[{ height: logoHeight, width: logoWidth }, isDark && styles.logoDark]}
+          style={{ height: logoHeight, width: logoWidth }}
           resizeMode="contain"
           accessibilityRole="image"
           accessibilityLabel="NouMatch"
@@ -132,7 +131,6 @@ const baseStyles = StyleSheet.create({
     width: 19,
     height: 19,
   },
-  logoDark: { tintColor: "#F4F6FB" },
   intro: {
     marginTop: spacing.xl,
   },

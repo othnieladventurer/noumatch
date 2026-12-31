@@ -2,7 +2,7 @@
   "expo": {
     "name": "Noumatch",
     "slug": "noumatch",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "scheme": "noumatch",
     "userInterfaceStyle": "light",
@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.noumatch.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "icon": "./assets/android-icon-legacy.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",

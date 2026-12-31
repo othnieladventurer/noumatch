@@ -101,15 +101,28 @@ export default function AdminUserDetail() {
   const handleUserAction = async (action) => {
     const token = await ensureAdminAccessToken().catch(() => null);
     if (!token) return;
-    if (!window.confirm(`Are you sure you want to ${action} this user?`)) return;
+    const data = { user_id: id, action };
+    if (action === 'ban' || action === 'unban') {
+      const reason = window.prompt(action === 'ban' ? 'Reason for this restriction:' : 'Reason for reinstatement:');
+      if (!reason || !reason.trim()) return;
+      if (!window.confirm(`Confirm ${action} for this user? This action is audited.`)) return;
+      data.reason = reason.trim();
+      data.confirmation = true;
+      if (action === 'ban') {
+        const evidenceRef = window.prompt('Evidence or report reference (required unless a case is linked):') || '';
+        data.evidence_ref = evidenceRef.trim();
+      }
+    } else if (!window.confirm(`Are you sure you want to ${action} this user?`)) {
+      return;
+    }
     try {
-      await adminRequest({ method: 'post', url: `${API_BASE}/user_action/`, data: { user_id: id, action } });
+      await adminRequest({ method: 'post', url: `${API_BASE}/user_action/`, data });
       const res = await adminRequest({ method: 'get', url: `${API_BASE}/users/detail/${id}/?full=true` });
       setUser(res.data);
       alert(`User ${action}ed successfully`);
     } catch (err) {
       console.error(err);
-      alert(`Failed to ${action} user`);
+      alert(err.response?.data?.error || `Failed to ${action} user`);
     }
   };
 
@@ -130,8 +143,22 @@ export default function AdminUserDetail() {
   const handleDeactivate = async () => {
     const token = await ensureAdminAccessToken().catch(() => null);
     if (!token) return;
+    if (!modalReason.trim()) {
+      alert('A reason is required.');
+      return;
+    }
     try {
-      await adminRequest({ method: 'post', url: `${API_BASE}/user/deactivate/`, data: { user_id: id, reason: modalReason } });
+      await adminRequest({
+        method: 'post',
+        url: `${API_BASE}/user/deactivate/`,
+        data: {
+          user_id: id,
+          reason: modalReason,
+          duration_hours: 24,
+          evidence_ref: `admin_modal:${id}`,
+          confirmation: true,
+        },
+      });
       const res = await adminRequest({ method: 'get', url: `${API_BASE}/users/detail/${id}/?full=true` });
       setUser(res.data);
       alert('User deactivated');
@@ -139,7 +166,7 @@ export default function AdminUserDetail() {
       setModalReason('');
     } catch (err) {
       console.error(err);
-      alert('Failed to deactivate user');
+      alert(err.response?.data?.error || 'Failed to deactivate user');
     }
   };
 

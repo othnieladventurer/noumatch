@@ -35,6 +35,7 @@ import {
   type UserProfile,
 } from "../../api/app";
 import { apiErrorMessage } from "../../api/client";
+import { canUseLocalLike, recordLocalDiscoveryDecision } from "../../discovery/localDeck";
 import { useAuth } from "../../auth/AuthProvider";
 import { AppChrome } from "../../components/AppChrome";
 import { isGodMode } from "../../utils/accountAccess";
@@ -145,6 +146,7 @@ export default function ProfileDetailScreen() {
   const profileId = Number(id);
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const viewerId = (user as { id?: number } | null)?.id;
   const styles = useThemedStyles(baseStyles);
   const { colors: theme } = useTheme();
 
@@ -170,7 +172,7 @@ export default function ProfileDetailScreen() {
 
   const [activePhoto, setActivePhoto] = useState(0);
   const [photoSize, setPhotoSize] = useState<{ width: number; height: number } | null>(null);
-  const [dotsOpen, setDotsOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const viewerRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -271,7 +273,12 @@ export default function ProfileDetailScreen() {
   const handleLike = async () => {
     if (!profile || relationship.isLiked) return;
     try {
+      if (viewerId && !isGodMode(user) && !(await canUseLocalLike(viewerId))) {
+        setError("Vos 10 J'aime du jour sont utilisés. Revenez demain pour de nouvelles rencontres.");
+        return;
+      }
       await likeWithType(profile.id);
+      if (viewerId) await recordLocalDiscoveryDecision(viewerId, profile.id, true);
       setRelationship((prev) => ({ ...prev, isLiked: true }));
       await checkMatch();
     } catch (likeError) {
@@ -281,16 +288,24 @@ export default function ProfileDetailScreen() {
 
   const handlePass = async () => {
     try {
-      if (profile) await passProfile(profile.id);
-    } finally {
+      if (!profile) return;
+      await passProfile(profile.id);
+      if (viewerId) await recordLocalDiscoveryDecision(viewerId, profile.id, false);
       router.back();
+    } catch (passError) {
+      setError(apiErrorMessage(passError, "Impossible de passer ce profil."));
     }
   };
 
   const handleCoupDeCoeur = async () => {
     if (!profile || (!coeurUnlimited && !coeur.can_use)) return;
     try {
+      if (viewerId && !isGodMode(user) && !(await canUseLocalLike(viewerId))) {
+        setError("Vos 10 J'aime du jour sont utilisés. Revenez demain pour de nouvelles rencontres.");
+        return;
+      }
       await likeWithType(profile.id, "coup_de_coeur");
+      if (viewerId) await recordLocalDiscoveryDecision(viewerId, profile.id, true);
       setRelationship((prev) => ({ ...prev, isLiked: true }));
       if (!coeurUnlimited) {
         setCoeur((prev) => ({
@@ -346,7 +361,7 @@ export default function ProfileDetailScreen() {
     try {
       await reportUser(profile.id, reportReason, reportDetails);
       setReportOpen(false);
-      setDotsOpen(false);
+      setSafetyOpen(false);
       setReportReason("");
       setReportDetails("");
     } catch (submitError) {
@@ -385,7 +400,7 @@ export default function ProfileDetailScreen() {
   return (
     <AppChrome active="discover">
       <View style={styles.page}>
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={styles.hero}>
             {currentPhoto ? (
               <Pressable
@@ -428,15 +443,6 @@ export default function ProfileDetailScreen() {
               </View>
             ) : null}
 
-            <View style={styles.topbar} pointerEvents="box-none">
-              <Pressable style={styles.topbarBtn} onPress={() => router.back()} accessibilityLabel="Retour">
-                <Ionicons name="chevron-back" size={22} color="#1A1A2E" />
-              </Pressable>
-              <Pressable style={styles.topbarBtn} onPress={() => setDotsOpen(true)} accessibilityLabel="Options">
-                <Ionicons name="ellipsis-horizontal" size={20} color="#1A1A2E" />
-              </Pressable>
-            </View>
-
           </View>
 
           <View style={styles.card}>
@@ -460,6 +466,16 @@ export default function ProfileDetailScreen() {
                   <Text style={styles.cardCity}>{profile.location}</Text>
                 </View>
               ) : null}
+              <Pressable
+                style={styles.safetyButton}
+                onPress={() => setSafetyOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Signaler ou bloquer ce profil"
+              >
+                <Ionicons name="shield-outline" size={15} color={theme.redText} />
+                <Text style={styles.safetyButtonText}>Signaler ou bloquer</Text>
+                <Ionicons name="chevron-forward" size={14} color={theme.muted} />
+              </Pressable>
             </View>
             {profile.bio ? (
               <View style={styles.section}>
@@ -587,8 +603,8 @@ export default function ProfileDetailScreen() {
 
         {error ? <Text style={styles.toastError}>{error}</Text> : null}
 
-        {/* Fixed action bar (pd-action-bar) — sits above the bottom nav */}
-        <View style={[styles.actionBar, { paddingBottom: 14 }]}>
+        {/* Action bar stays directly between the profile and bottom nav. */}
+        <View style={styles.actionBar}>
           {relationship.isBlocked ? (
             <Pressable style={[styles.btn, styles.btnGreen]} onPress={() => void handleUnblock()}>
               <Text style={styles.btnText}>✓ Débloquer</Text>
@@ -649,33 +665,6 @@ export default function ProfileDetailScreen() {
             </View>
           )}
         </View>
-
-        {/* ••• menu — anchored popover, no dimming layer over the page */}
-        {dotsOpen ? (
-          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-            <Pressable style={StyleSheet.absoluteFill} onPress={() => setDotsOpen(false)} />
-            <View style={styles.menu}>
-              <Pressable
-                style={styles.menuRow}
-                onPress={() => {
-                  setDotsOpen(false);
-                  setReportOpen(true);
-                }}
-              >
-                <Text style={styles.menuRowText}>🚩 Signaler ce profil</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.menuRow, styles.menuRowBorder]}
-                onPress={() => {
-                  setDotsOpen(false);
-                  void handleBlock();
-                }}
-              >
-                <Text style={[styles.menuRowText, { color: "#FF2D55" }]}>🚫 Bloquer cet utilisateur</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
 
         {/* Full screen photo viewer */}
         {/* Opaque full-screen window: a transparent Modal stayed inside the app
@@ -751,62 +740,113 @@ export default function ProfileDetailScreen() {
           </View>
         </Modal>
 
-        {/* Report modal (ReportModal.jsx) */}
-        <Modal transparent visible={reportOpen} animationType="fade" onRequestClose={() => setReportOpen(false)}>
-          <Pressable style={styles.reportScrim} onPress={() => setReportOpen(false)}>
-            <Pressable style={styles.reportCard} onPress={() => undefined}>
-              <View style={styles.reportHeader}>
-                <Text style={styles.reportTitle}>Signaler un utilisateur</Text>
-                <Pressable onPress={() => setReportOpen(false)}>
-                  <Text style={styles.reportClose}>✕</Text>
-                </Pressable>
-              </View>
+        {/* One native layer keeps safety actions above the profile action bar and bottom nav. */}
+        <Modal
+          transparent
+          visible={safetyOpen || reportOpen}
+          animationType="fade"
+          onRequestClose={() => {
+            setSafetyOpen(false);
+            setReportOpen(false);
+          }}
+        >
+          {reportOpen ? (
+            <Pressable style={styles.reportScrim} onPress={() => setReportOpen(false)}>
+              <Pressable style={styles.reportCard} onPress={() => undefined}>
+                <View style={styles.reportHeader}>
+                  <Text style={styles.reportTitle}>Signaler un utilisateur</Text>
+                  <Pressable onPress={() => setReportOpen(false)}>
+                    <Text style={styles.reportClose}>✕</Text>
+                  </Pressable>
+                </View>
 
-              {reportError ? <Text style={styles.reportError}>{reportError}</Text> : null}
+                {reportError ? <Text style={styles.reportError}>{reportError}</Text> : null}
 
-              <Text style={styles.reportLabel}>Raison du signalement *</Text>
-              <View style={styles.reasonList}>
-                {REPORT_REASONS.map((reason) => (
-                  <Pressable
-                    key={reason.value}
-                    style={[styles.reasonRow, reportReason === reason.value && styles.reasonRowActive]}
-                    onPress={() => setReportReason(reason.value)}
-                  >
-                    <Text
-                      style={[styles.reasonText, reportReason === reason.value && styles.reasonTextActive]}
+                <Text style={styles.reportLabel}>Raison du signalement *</Text>
+                <View style={styles.reasonList}>
+                  {REPORT_REASONS.map((reason) => (
+                    <Pressable
+                      key={reason.value}
+                      style={[styles.reasonRow, reportReason === reason.value && styles.reasonRowActive]}
+                      onPress={() => setReportReason(reason.value)}
                     >
-                      {reason.label}
+                      <Text
+                        style={[styles.reasonText, reportReason === reason.value && styles.reasonTextActive]}
+                      >
+                        {reason.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <Text style={styles.reportLabel}>Détails supplémentaires</Text>
+                <TextInput
+                  value={reportDetails}
+                  onChangeText={setReportDetails}
+                  multiline
+                  placeholder="Fournissez toute information complémentaire..."
+                  placeholderTextColor={theme.placeholder}
+                  style={styles.reportInput}
+                />
+
+                <View style={styles.reportActions}>
+                  <Pressable style={[styles.reportBtn, styles.reportCancel]} onPress={() => setReportOpen(false)}>
+                    <Text style={styles.reportCancelText}>Annuler</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.reportBtn, styles.reportSend, reportSending && { opacity: 0.6 }]}
+                    onPress={() => void submitReport()}
+                    disabled={reportSending}
+                  >
+                    <Text style={styles.reportSendText}>
+                      {reportSending ? "Envoi en cours..." : "Envoyer le signalement"}
                     </Text>
                   </Pressable>
-                ))}
-              </View>
-
-              <Text style={styles.reportLabel}>Détails supplémentaires</Text>
-              <TextInput
-                value={reportDetails}
-                onChangeText={setReportDetails}
-                multiline
-                placeholder="Fournissez toute information complémentaire..."
-                placeholderTextColor={theme.placeholder}
-                style={styles.reportInput}
-              />
-
-              <View style={styles.reportActions}>
-                <Pressable style={[styles.reportBtn, styles.reportCancel]} onPress={() => setReportOpen(false)}>
-                  <Text style={styles.reportCancelText}>Annuler</Text>
+                </View>
+              </Pressable>
+            </Pressable>
+          ) : (
+            <Pressable style={styles.safetyScrim} onPress={() => setSafetyOpen(false)}>
+              <Pressable style={[styles.safetySheet, { paddingBottom: insets.bottom + 16 }]} onPress={() => undefined}>
+                <View style={styles.safetyHeader}>
+                  <Text style={styles.safetyTitle}>Sécurité du profil</Text>
+                  <Pressable
+                    style={styles.safetyClose}
+                    onPress={() => setSafetyOpen(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Fermer les options de sécurité"
+                  >
+                    <Ionicons name="close" size={20} color={theme.muted} />
+                  </Pressable>
+                </View>
+                <Pressable
+                  style={styles.safetyRow}
+                  onPress={() => {
+                    setSafetyOpen(false);
+                    setReportOpen(true);
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="flag-outline" size={19} color={theme.redText} />
+                  <Text style={styles.safetyRowText}>Signaler ce profil</Text>
                 </Pressable>
                 <Pressable
-                  style={[styles.reportBtn, styles.reportSend, reportSending && { opacity: 0.6 }]}
-                  onPress={() => void submitReport()}
-                  disabled={reportSending}
+                  style={[styles.safetyRow, styles.safetyRowBorder]}
+                  onPress={() => {
+                    setSafetyOpen(false);
+                    if (relationship.isBlocked) void handleUnblock();
+                    else void handleBlock();
+                  }}
+                  accessibilityRole="button"
                 >
-                  <Text style={styles.reportSendText}>
-                    {reportSending ? "Envoi en cours..." : "Envoyer le signalement"}
+                  <Ionicons name={relationship.isBlocked ? "lock-open-outline" : "ban-outline"} size={19} color={theme.redText} />
+                  <Text style={styles.safetyRowText}>
+                    {relationship.isBlocked ? "Débloquer ce profil" : "Bloquer ce profil"}
                   </Text>
                 </Pressable>
-              </View>
+              </Pressable>
             </Pressable>
-          </Pressable>
+          )}
         </Modal>
       </View>
     </AppChrome>
@@ -814,8 +854,9 @@ export default function ProfileDetailScreen() {
 }
 
 const baseStyles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: "#FAF8F4" },
-  scroll: { paddingBottom: 130 },
+  page: { flex: 1, backgroundColor: "#fff" },
+  scrollView: { flex: 1 },
+  scroll: { flexGrow: 1 },
   centered: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 },
   loadingText: { color: "#6c757d", fontSize: 12.5 },
   errorBox: { backgroundColor: "#f8d7da", padding: 16, borderRadius: 12, borderWidth: 1, borderColor: "#f5c2c7" },
@@ -854,31 +895,6 @@ const baseStyles = StyleSheet.create({
   dot: { height: 6, borderRadius: 3, backgroundColor: "rgba(255,255,255,0.5)" },
   dotActive: { backgroundColor: "#fff" },
 
-  topbar: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  topbarBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "rgba(255,255,255,0.92)",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
   cardHeader: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 4 },
   cardNameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   cardName: {
@@ -902,8 +918,23 @@ const baseStyles = StyleSheet.create({
   verifiedPillText: { color: "#15803d", fontSize: 10.5, fontWeight: "700" },
   cardCityRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 6 },
   cardCity: { fontSize: 13.5, fontWeight: "500", color: "#6c757d" },
+  safetyButton: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
+    paddingHorizontal: 12,
+    minHeight: 36,
+    borderWidth: 1,
+    borderColor: "#E8E5DF",
+    borderRadius: 18,
+    backgroundColor: "#F8F9FA",
+  },
+  safetyButtonText: { color: "#1A1A2E", fontSize: 11.5, fontWeight: "600" },
 
   card: {
+    flexGrow: 1,
     backgroundColor: "#fff",
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
@@ -986,15 +1017,12 @@ const baseStyles = StyleSheet.create({
   cardBottom: { height: 24 },
 
   actionBar: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
     backgroundColor: "#FFFDFC",
     borderTopWidth: 1,
     borderTopColor: "#F2ECE8",
     paddingHorizontal: 16,
     paddingTop: 14,
+    paddingBottom: 14,
     shadowColor: "#1F1A24",
     shadowOpacity: 0.1,
     shadowRadius: 18,
@@ -1054,25 +1082,27 @@ const baseStyles = StyleSheet.create({
   unmatch: { color: "#8e8e93", fontSize: 12, textDecorationLine: "underline" },
   toastError: { position: "absolute", bottom: 130, left: 20, right: 20, color: "#dc3545", fontSize: 12, textAlign: "center" },
 
-  menu: {
-    position: "absolute",
-    top: 66,
-    right: 16,
-    minWidth: 224,
+  safetyScrim: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.52)" },
+  safetySheet: {
     backgroundColor: "#fff",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#F0EEE8",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 20,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
     overflow: "hidden",
     shadowColor: "#000",
     shadowOpacity: 0.16,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 8 },
-    elevation: 12,
+    elevation: 20,
   },
-  menuRow: { paddingHorizontal: 16, paddingVertical: 13 },
-  menuRowBorder: { borderTopWidth: 1, borderTopColor: "#F0EEE8" },
-  menuRowText: { fontSize: 12.5, color: "#1A1A2E" },
+  safetyHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 12 },
+  safetyTitle: { color: "#1A1A2E", fontSize: 16, fontWeight: "700" },
+  safetyClose: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  safetyRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
+  safetyRowBorder: { borderTopWidth: 1, borderTopColor: "#F0EEE8" },
+  safetyRowText: { color: "#1A1A2E", fontSize: 14, fontWeight: "600" },
 
   viewer: { flex: 1, backgroundColor: "#000" },
   viewerPage: { width: WINDOW_WIDTH, height: "100%", alignItems: "center", justifyContent: "center" },

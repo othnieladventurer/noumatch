@@ -233,6 +233,12 @@ npm run lint
 
 ### Backend
 
+For local development, set `ENVIRONMENT=development` in `api/.env` and leave
+`DATABASE_URL` and `STAGING_DATABASE_URL` unset. Django then uses
+`api/db.sqlite3`.
+If Django runs on a port other than 8000, set `VITE_API_URL` in `frontend/.env`
+to that local address and restart Vite so the admin dashboard uses the same API.
+
 ```bash
 cd api
 ..\venv\Scripts\python.exe manage.py check

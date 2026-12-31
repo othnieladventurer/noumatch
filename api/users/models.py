@@ -471,6 +471,21 @@ class FeedVisibilityBoost(models.Model):
         return f"boost viewer={self.viewer_id} -> target={self.target_id} score={self.boost_score} source={self.source}"
 
 
+class DiscoveryDeck(models.Model):
+    viewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="discovery_decks",
+    )
+    profile_ids = models.JSONField(default=list)
+    last_order = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["viewer", "expires_at"])]
+
+
         
 
 

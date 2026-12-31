@@ -1,62 +1,70 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import AdminSidebar from '../components/AdminSidebar';
-import AdminTopNav from '../components/AdminTopNav';
+import { Link, useNavigate } from 'react-router-dom';
+import AdminShell from '../components/AdminShell';
 import AdminPageSpinner from '../components/AdminPageSpinner';
 import './AdminDashboard.css';
+import './AdminInteractions.css';
 import { adminRequest, getAdminApiBase, getAdminAuthToken } from '../utils/adminApi';
 
 const API_BASE = getAdminApiBase();
 
 const TABS = [
-  { key: 'likes', label: 'Likes', icon: 'fas fa-heart' },
-  { key: 'matches', label: 'Matchs', icon: 'fas fa-handshake' },
-  { key: 'blocks', label: 'Blocages', icon: 'fas fa-ban' },
+  { key: 'views', label: 'Who saw who', icon: 'fas fa-eye' },
+  { key: 'likes', label: 'Who liked who', icon: 'fas fa-heart' },
+  { key: 'messages', label: 'Who messages who', icon: 'fas fa-comments' },
+  { key: 'matches', label: 'Matches', icon: 'fas fa-handshake' },
+  { key: 'blocks', label: 'Blocks', icon: 'fas fa-ban' },
 ];
 
-const PILL = {
-  display: 'inline-flex', alignItems: 'center', padding: '3px 10px',
-  borderRadius: 999, fontSize: '0.72rem', fontWeight: 600,
+const initialsOf = (user) => {
+  if (!user) return '?';
+  const source = (user.name || user.email || '?').trim();
+  const parts = source.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return source.slice(0, 2).toUpperCase();
 };
 
-function UserCell({ user }) {
+function UserCell({ user, showWith = false }) {
+  if (!user) return <span className="ix-date">—</span>;
   return (
-    <div>
-      <div style={{ fontWeight: 600, color: '#1A1A2E', fontSize: '0.85rem' }}>{user.name}</div>
-      <div style={{ color: '#999', fontSize: '0.75rem' }}>{user.email}</div>
-    </div>
+    <>
+      {showWith && <span className="ix-with">with</span>}
+      <Link to={`/admin/members/${user.id}`} className="ix-user">
+        <span className={`ix-avatar tone-${user.id % 6}`} aria-hidden="true">{initialsOf(user)}</span>
+        <span className="ix-user-copy">
+          <span className="ix-user-name">{user.name}</span>
+          <span className="ix-user-mail">{user.email}</span>
+        </span>
+      </Link>
+    </>
   );
 }
 
 function Pagination({ page, pages, onPage }) {
   if (pages <= 1) return null;
   return (
-    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, padding: '12px 0 0' }}>
-      <button
-        onClick={() => onPage(page - 1)}
-        disabled={page <= 1}
-        style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #E8E5DF', background: '#fff', cursor: page <= 1 ? 'not-allowed' : 'pointer', color: '#666' }}
-      >
+    <div className="ix-pager">
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="Previous page">
         <i className="fas fa-chevron-left" />
       </button>
-      <span style={{ fontSize: '0.82rem', color: '#666' }}>
-        {page} / {pages}
-      </span>
-      <button
-        onClick={() => onPage(page + 1)}
-        disabled={page >= pages}
-        style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #E8E5DF', background: '#fff', cursor: page >= pages ? 'not-allowed' : 'pointer', color: '#666' }}
-      >
+      <span>{page} / {pages}</span>
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pages} aria-label="Next page">
         <i className="fas fa-chevron-right" />
       </button>
     </div>
   );
 }
 
+const swipePill = (action) => {
+  if (action === 'like') return <span className="ix-pill ix-pill-like">Liked</span>;
+  if (action === 'pass') return <span className="ix-pill ix-pill-pass">Passed</span>;
+  return <span className="ix-pill ix-pill-view">Viewed</span>;
+};
+
 export default function AdminInteractions() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('likes');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [activeTab, setActiveTab] = useState('views');
+  const [collapsed, setCollapsed] = useState(false);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('admin_theme') === 'dark');
 
   const [search, setSearch] = useState('');
@@ -81,9 +89,14 @@ export default function AdminInteractions() {
     try {
       setLoading(true);
       setError('');
+      const url = tab === 'messages'
+        ? `${API_BASE}/conversations/`
+        : tab === 'views'
+          ? `${API_BASE}/interactions/views/`
+          : `${API_BASE}/interactions/${tab}/`;
       const res = await adminRequest({
         method: 'get',
-        url: `${API_BASE}/interactions/${tab}/`,
+        url,
         params: { page: pg, limit: 20, search: q },
       });
       setData(res.data);
@@ -91,7 +104,7 @@ export default function AdminInteractions() {
       if (err.response?.status === 401 || err.response?.status === 403) {
         navigate('/admin/login');
       } else {
-        setError('Erreur lors du chargement des données');
+        setError('Could not load interaction data.');
       }
     } finally {
       setLoading(false);
@@ -100,6 +113,8 @@ export default function AdminInteractions() {
 
   useEffect(() => {
     fetchData(activeTab, page, search);
+    // Search only runs on submit, so it is not a dependency here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, page, fetchData]);
 
   const handleSearch = (e) => {
@@ -115,154 +130,157 @@ export default function AdminInteractions() {
     setData({ count: 0, pages: 1, results: [] });
   };
 
-  const handleMenuClick = (_menu, path) => navigate(path);
-
   const formatDate = (iso) =>
-    new Date(iso).toLocaleString('fr-FR', {
-      day: '2-digit', month: '2-digit', year: 'numeric',
+    iso ? new Date(iso).toLocaleString('en-US', {
+      day: '2-digit', month: 'short', year: 'numeric',
       hour: '2-digit', minute: '2-digit',
-    });
+    }) : '—';
 
-  const colCount = activeTab === 'blocks' ? 3 : 4;
+  const activeTabLabel = TABS.find((t) => t.key === activeTab)?.label || '';
 
   return (
-    <div className={`admin-dashboard ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-      <AdminSidebar collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} activeMenu="interactions" onMenuClick={handleMenuClick} />
-      <main className="admin-main">
-        <AdminTopNav darkMode={darkMode} setDarkMode={setDarkMode} />
-        <div className="admin-page-shell">
-          <div className="admin-page-header">
-            <div className="admin-page-header-copy">
-              <h2 className="admin-page-title">
-                <i className="fas fa-network-wired me-2 text-danger" />
-                Interactions utilisateurs
-              </h2>
-              <p className="admin-page-subtitle">Qui a aimé, matché ou bloqué qui.</p>
-            </div>
+    <AdminShell pageTitle="Interactions" collapsed={collapsed} setCollapsed={setCollapsed} darkMode={darkMode} setDarkMode={setDarkMode}>
+      <div className="interactions-saas">
+        <div className="ix-toolbar">
+          <div className="ix-heading">
+            <h1>Interactions</h1>
+            <p>Every profile view, like, match, block, and conversation across the app.</p>
           </div>
-
-          {/* Tab bar */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+          <div className="ix-tabs" role="tablist" aria-label="Interaction type">
             {TABS.map((t) => (
               <button
                 key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t.key}
+                className={`ix-tab${activeTab === t.key ? ' active' : ''}`}
                 onClick={() => switchTab(t.key)}
-                style={{
-                  padding: '8px 20px', borderRadius: 999, border: 'none',
-                  cursor: 'pointer', fontWeight: 600, fontSize: '0.85rem',
-                  background: activeTab === t.key ? '#FF2D55' : '#fff',
-                  color: activeTab === t.key ? '#fff' : '#666',
-                  boxShadow: activeTab === t.key
-                    ? '0 2px 8px rgba(255,45,85,0.3)'
-                    : '0 1px 3px rgba(0,0,0,0.08)',
-                  outline: 'none',
-                }}
               >
-                <i className={`${t.icon} me-2`} />{t.label}
+                <i className={t.icon} aria-hidden="true"></i>
+                {t.label}
               </button>
             ))}
           </div>
+        </div>
 
-          {/* Search */}
-          <form onSubmit={handleSearch} style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        <form className="ix-search-row" onSubmit={handleSearch} role="search">
+          <div className="ix-search">
+            <i className="fas fa-magnifying-glass" aria-hidden="true"></i>
             <input
-              className="form-control"
-              placeholder="Rechercher par nom ou email..."
+              placeholder={`Search ${activeTabLabel.toLowerCase()} by name or email...`}
+              aria-label="Search interactions"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ maxWidth: 320 }}
             />
-            <button
-              type="submit"
-              style={{ padding: '8px 18px', borderRadius: 999, border: 'none', background: '#FF2D55', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
-            >
-              <i className="fas fa-search me-1" /> Chercher
-            </button>
-          </form>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="ix-count">
+              {data.count} result{data.count !== 1 ? 's' : ''}
+            </span>
+            <button type="submit" className="ix-search-btn">Search</button>
+          </div>
+        </form>
 
-          {/* Table */}
-          <div className="recent-blocks-card admin-section" style={{ margin: 0 }}>
-            <div className="card-body">
-              {error && <div className="alert alert-danger">{error}</div>}
-              {loading ? (
-                <AdminPageSpinner label="Chargement..." />
-              ) : (
-                <div className="table-responsive">
-                  <table className="table admin-table">
-                    <thead>
-                      <tr>
-                        {activeTab === 'likes' && (<><th>De</th><th>À</th><th>Type</th><th>Date</th></>)}
-                        {activeTab === 'matches' && (<><th>Utilisateur 1</th><th>Utilisateur 2</th><th>Conversation</th><th>Date</th></>)}
-                        {activeTab === 'blocks' && (<><th>Bloqueur</th><th>Bloqué</th><th>Date</th></>)}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.results.length === 0 ? (
-                        <tr>
-                          <td colSpan={colCount} className="text-center py-5">
-                            <div className="admin-empty-state">
-                              <i className="fas fa-inbox" />
-                              <span>Aucun résultat.</span>
+        {error && <div className="alert alert-danger py-2 small">{error}</div>}
+
+        <section className="ix-card">
+          {loading ? (
+            <AdminPageSpinner label="Loading interactions" />
+          ) : data.results.length === 0 ? (
+            <div className="ix-empty">
+              <i className="fas fa-inbox"></i>
+              <span>No {activeTabLabel.toLowerCase()} recorded.</span>
+            </div>
+          ) : (
+            <div className="ix-table-scroll">
+              <table className="ix-table">
+                <thead>
+                  <tr>
+                    {activeTab === 'views' && (<><th>Viewer</th><th>Viewed</th><th>Action</th><th>Date</th></>)}
+                    {activeTab === 'likes' && (<><th>From</th><th>To</th><th>Type</th><th>Date</th></>)}
+                    {activeTab === 'messages' && (<><th>Participants</th><th>Messages</th><th>Last message</th><th>Last activity</th></>)}
+                    {activeTab === 'matches' && (<><th>User 1</th><th>User 2</th><th>Conversation</th><th>Date</th></>)}
+                    {activeTab === 'blocks' && (<><th>Blocker</th><th>Blocked</th><th>Date</th></>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.results.map((row) => (
+                    <tr key={row.id}>
+                      {activeTab === 'views' && (
+                        <>
+                          <td><UserCell user={row.viewer} /></td>
+                          <td><UserCell user={row.viewed} /></td>
+                          <td>{swipePill(row.swipe_action)}</td>
+                          <td className="ix-date">{formatDate(row.created_at)}</td>
+                        </>
+                      )}
+                      {activeTab === 'likes' && (
+                        <>
+                          <td><UserCell user={row.from_user} /></td>
+                          <td><UserCell user={row.to_user} /></td>
+                          <td>
+                            {row.type === 'coup_de_coeur'
+                              ? <span className="ix-pill ix-pill-coup">Coup de Coeur</span>
+                              : <span className="ix-pill ix-pill-like">Like</span>}
+                          </td>
+                          <td className="ix-date">{formatDate(row.created_at)}</td>
+                        </>
+                      )}
+                      {activeTab === 'messages' && (
+                        <>
+                          <td>
+                            <div className="ix-pair">
+                              {(row.participants || []).map((p, idx) => (
+                                <UserCell key={p.id} user={p} showWith={idx > 0} />
+                              ))}
                             </div>
                           </td>
-                        </tr>
-                      ) : data.results.map((row) => (
-                        <tr key={row.id}>
-                          {activeTab === 'likes' && (
-                            <>
-                              <td><UserCell user={row.from_user} /></td>
-                              <td><UserCell user={row.to_user} /></td>
-                              <td>
-                                <span style={{
-                                  ...PILL,
-                                  background: row.type === 'coup_de_coeur' ? 'rgba(139,48,201,0.1)' : 'rgba(255,45,85,0.1)',
-                                  color: row.type === 'coup_de_coeur' ? '#8B30C9' : '#FF2D55',
-                                }}>
-                                  {row.type === 'coup_de_coeur' ? '💜 Coup de Coeur' : '❤️ Like'}
-                                </span>
-                              </td>
-                              <td style={{ color: '#666', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{formatDate(row.created_at)}</td>
-                            </>
-                          )}
-                          {activeTab === 'matches' && (
-                            <>
-                              <td><UserCell user={row.user1} /></td>
-                              <td><UserCell user={row.user2} /></td>
-                              <td>
-                                <span style={{
-                                  ...PILL,
-                                  background: row.has_messages ? 'rgba(30,125,72,0.1)' : 'rgba(200,200,200,0.2)',
-                                  color: row.has_messages ? '#1E7D48' : '#888',
-                                }}>
-                                  {row.has_messages ? '✓ Messagé' : 'Pas encore'}
-                                </span>
-                              </td>
-                              <td style={{ color: '#666', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{formatDate(row.created_at)}</td>
-                            </>
-                          )}
-                          {activeTab === 'blocks' && (
-                            <>
-                              <td><UserCell user={row.blocker} /></td>
-                              <td><UserCell user={row.blocked} /></td>
-                              <td style={{ color: '#666', fontSize: '0.8rem', whiteSpace: 'nowrap' }}>{formatDate(row.created_at)}</td>
-                            </>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <Pagination page={page} pages={data.pages} onPage={setPage} />
-              {!loading && data.count > 0 && (
-                <div style={{ color: '#999', fontSize: '0.78rem', marginTop: 8 }}>
-                  {data.count} résultat{data.count !== 1 ? 's' : ''} au total
-                </div>
-              )}
+                          <td className="ix-num">{row.message_count}</td>
+                          <td className="ix-msg">
+                            {row.last_message ? (
+                              <><strong>{row.last_message.sender_name}:</strong> {row.last_message.content || '[attachment]'}</>
+                            ) : 'No messages yet'}
+                          </td>
+                          <td>
+                            <div className="ix-date">{formatDate(row.last_message_at || row.updated_at)}</div>
+                            <Link to={`/admin/conversations?conversation=${row.id}`} className="ix-open" style={{ marginTop: 4 }}>Open</Link>
+                          </td>
+                        </>
+                      )}
+                      {activeTab === 'matches' && (
+                        <>
+                          <td><UserCell user={row.user1} /></td>
+                          <td><UserCell user={row.user2} /></td>
+                          <td>
+                            {row.has_messages
+                              ? <span className="ix-pill ix-pill-good">Messaged</span>
+                              : <span className="ix-pill ix-pill-muted">No messages yet</span>}
+                          </td>
+                          <td className="ix-date">{formatDate(row.created_at)}</td>
+                        </>
+                      )}
+                      {activeTab === 'blocks' && (
+                        <>
+                          <td><UserCell user={row.blocker} /></td>
+                          <td><UserCell user={row.blocked} /></td>
+                          <td className="ix-date">{formatDate(row.created_at)}</td>
+                        </>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
+          )}
+        </section>
+
+        {!loading && data.results.length > 0 && (
+          <div className="ix-footer">
+            <span>Showing {data.results.length} of {data.count} · Page {page} of {data.pages || 1}</span>
+            <Pagination page={page} pages={data.pages} onPage={setPage} />
           </div>
-        </div>
-      </main>
-    </div>
+        )}
+      </div>
+    </AdminShell>
   );
 }

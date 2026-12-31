@@ -2,8 +2,7 @@ import { Link } from "react-router-dom";
 import { FaAndroid, FaApple, FaArrowRight, FaCheck, FaComments, FaDownload, FaHeart, FaLock, FaShieldAlt } from "react-icons/fa";
 import heroPhoto from "../assets/noumatch-mobile-hero.webp";
 import "../styles/application-mobile.css";
-
-const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.1.apk";
+import { APK_FILE_NAME, APK_URL, APP_VERSION } from "../config/mobileRelease";
 
 const features = [
   { icon: <FaHeart aria-hidden="true" />, number: "01", title: "Découvrez à votre rythme", text: "Parcourez des profils, des photos et des centres d’intérêt pour trouver des personnes qui vous correspondent." },
@@ -13,15 +12,15 @@ const features = [
 
 const steps = [
   { number: "1", title: "Téléchargez", text: "Appuyez sur le bouton Android pour obtenir le fichier APK officiel de Noumatch." },
-  { number: "2", title: "Ouvrez le fichier", text: "Une fois le téléchargement terminé, ouvrez noumatch-1.0.1.apk sur votre téléphone." },
+  { number: "2", title: "Ouvrez le fichier", text: `Une fois le téléchargement terminé, ouvrez ${APK_FILE_NAME} sur votre téléphone.` },
   { number: "3", title: "Installez et rencontrez", text: "Autorisez l’installation depuis votre navigateur si Android le demande, puis ouvrez Noumatch." },
 ];
 
 function DownloadButton({ light = false }) {
   return (
-    <a className={`nm-app-download${light ? " nm-app-download--light" : ""}`} href={APK_URL} download="noumatch-1.0.1.apk">
+    <a className={`nm-app-download${light ? " nm-app-download--light" : ""}`} href={APK_URL} download={APK_FILE_NAME}>
       <span className="nm-app-download__icon"><FaDownload aria-hidden="true" /></span>
-      <span><strong>Télécharger pour Android</strong><small>Nouvelle version avec icône corrigée</small></span>
+      <span><strong>Télécharger pour Android</strong><small>Dernière version : {APP_VERSION}</small></span>
       <FaArrowRight className="nm-app-download__arrow" aria-hidden="true" />
     </a>
   );

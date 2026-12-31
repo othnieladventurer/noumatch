@@ -41,6 +41,8 @@ export default function AdminLogin() {
         localStorage.setItem('admin_refresh', res.data.refresh);
       }
       localStorage.setItem('admin_email', res.data.staff_email);
+      if (res.data?.role) localStorage.setItem('admin_role', res.data.role);
+      if (res.data?.capabilities) localStorage.setItem('admin_capabilities', JSON.stringify(res.data.capabilities));
       const nextTheme = hydrateAdminThemeForUser(res.data.staff_email);
       document.body.classList.toggle('dark-mode', nextTheme === 'dark');
       navigate('/admin/dashboard');

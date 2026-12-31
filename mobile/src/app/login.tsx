@@ -8,7 +8,7 @@ import { Alert } from "../components/Alert";
 import { Button } from "../components/Button";
 import { Field } from "../components/Field";
 import { Screen } from "../components/Screen";
-import { colors, spacing, useTheme, useThemedStyles, useTypography } from "../theme";
+import { colors, spacing, useThemedStyles, useTypography } from "../theme";
 
 const WORDMARK_ASPECT = 1405 / 189;
 const WEB_BASE = "https://noumatch.com";
@@ -22,7 +22,6 @@ export default function LoginScreen() {
   const { signIn } = useAuth();
   const styles = useThemedStyles(baseStyles);
   const type = useTypography();
-  const { isDark } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -52,7 +51,7 @@ export default function LoginScreen() {
     <Screen style={styles.screen}>
       <Image
         source={require("../../assets/brand/logo-wordmark.png")}
-        style={[styles.logo, isDark && styles.logoDark]}
+        style={styles.logo}
         resizeMode="contain"
         accessibilityRole="image"
         accessibilityLabel="NouMatch"
@@ -122,7 +121,6 @@ const baseStyles = StyleSheet.create({
     height: 30,
     marginBottom: spacing.xl,
   },
-  logoDark: { tintColor: "#F4F6FB" },
   title: {
     marginBottom: 6,
   },

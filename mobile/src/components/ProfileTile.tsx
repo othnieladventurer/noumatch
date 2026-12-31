@@ -5,14 +5,14 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { profilePhoto, type UserProfile } from "../api/app";
 import { useThemedStyles } from "../theme";
 
-type Props = { profile: UserProfile; onPress?: () => void };
+type Props = { profile: UserProfile; onPress?: () => void; fill?: boolean };
 
 /**
  * Port of `ProfileCard` in frontend/src/components/DiscoveryGrid.jsx — same values:
  * aspect-ratio 3/4, radius 16, #1A1A2E fallback, bottom 55% black gradient (to 0.88),
  * verified chip top-right, name + ", age" at 0.92rem/700 and city at 0.72rem/0.82.
  */
-export function ProfileTile({ profile, onPress }: Props) {
+export function ProfileTile({ profile, onPress, fill = false }: Props) {
   const styles = useThemedStyles(baseStyles);
   const uri = profilePhoto(profile);
   const city = profile.location?.trim() || profile.city?.trim() || "";
@@ -20,7 +20,7 @@ export function ProfileTile({ profile, onPress }: Props) {
 
   return (
     <Pressable
-      style={styles.tile}
+      style={[styles.tile, fill && styles.tileFill]}
       onPress={onPress ?? (() => router.push(`/profile/${profile.id}`))}
       accessibilityRole="button"
       accessibilityLabel={`${profile.first_name ?? "Profil"}${profile.age ? `, ${profile.age}` : ""}`}
@@ -69,6 +69,7 @@ const baseStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
+  tileFill: { aspectRatio: undefined },
   photo: { width: "100%", height: "100%" },
   fallback: {
     width: "100%",

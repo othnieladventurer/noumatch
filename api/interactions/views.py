@@ -10,7 +10,7 @@ from django.utils import timezone
 from datetime import timedelta
 
 
-from django.db import models
+from django.db import models, transaction
 from django.contrib.auth import get_user_model
 from users.models import User
 from users.visibility import inject_like_reciprocal_visibility
@@ -23,34 +23,15 @@ def _is_god_mode(user):
 
 
 def _get_like_limit_context(user):
-    """
-    Free plan policy:
-    - Default: 20 likes / rolling 12h.
-    - New users in first 24h with no matches yet: boosted to 100 / 12h
-      to maximize time-to-first-match.
-    - Premium/god_mode: unlimited.
-    """
-    account_type = (user.account_type or 'free').lower()
-    if account_type in ['premium', 'god_mode']:
+    """Ten likes per UTC day, including Coups de Coeur; staff God Mode bypasses it."""
+    if _is_god_mode(user):
         return {
             "daily_limit": None,
             "is_unlimited": True,
             "is_new_user_boost": False,
         }
-
-    first_day = user.date_joined and user.date_joined >= timezone.now() - timedelta(hours=24)
-    has_any_match = (
-        user.matches_as_user1.exists() or user.matches_as_user2.exists()
-    )
-    if first_day and not has_any_match:
-        return {
-            "daily_limit": 100,
-            "is_unlimited": False,
-            "is_new_user_boost": True,
-        }
-
     return {
-        "daily_limit": 20,
+        "daily_limit": 10,
         "is_unlimited": False,
         "is_new_user_boost": False,
     }
@@ -88,24 +69,37 @@ def _record_or_refresh_pass(from_user, to_user_id):
     return pass_obj, True, False
 
 
+def _limitation_response(user):
+    try:
+        from admin_dashboard.services.moderation import get_active_limitation
+        if get_active_limitation(user):
+            return Response(
+                {"error": "Your account is currently restricted and cannot perform discovery actions.", "code": "account_limited"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+    except Exception:
+        pass
+    return None
+
+
 class LikeCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @transaction.atomic
     def post(self, request):
+        limited = _limitation_response(request.user)
+        if limited:
+            return limited
         user = request.user
+        User.objects.select_for_update().get(pk=user.pk)
 
-        # Rolling 12‑hour limit
-        twelve_hours_ago = timezone.now() - timedelta(hours=12)
-        likes_last_12h = Like.objects.filter(
-            from_user=user,
-            created_at__gte=twelve_hours_ago
-        ).count()
+        likes_today = DailySwipe.get_today_count(user, 'like')
 
         limit_ctx = _get_like_limit_context(user)
         daily_limit = limit_ctx["daily_limit"]
-        if daily_limit is not None and likes_last_12h >= daily_limit:
+        if daily_limit is not None and likes_today >= daily_limit:
             return Response(
-                {"error": f"You have reached {daily_limit} likes in the last 12 hours. Please wait."},
+                {"error": "Vous avez utilisé vos 10 J'aime du jour. Revenez demain pour en découvrir d'autres."},
                 status=status.HTTP_403_FORBIDDEN
             )
 
@@ -285,6 +279,9 @@ class CreatePassView(generics.CreateAPIView):
         return context
 
     def create(self, request, *args, **kwargs):
+        limited = _limitation_response(request.user)
+        if limited:
+            return limited
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         to_user_id = serializer.validated_data["to_user_id"]
@@ -305,6 +302,9 @@ class BulkCreatePassView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
+        limited = _limitation_response(request.user)
+        if limited:
+            return limited
         serializer = BulkPassSerializer(data=request.data, context={'request': request})
         serializer.is_valid(raise_exception=True)
         
@@ -454,13 +454,9 @@ class GetSwipeLimitsView(APIView):
         user = request.user
         account_type = user.account_type.lower() if user.account_type else 'free'   # normalize case
         
-        twelve_hours_ago = timezone.now() - timedelta(hours=12)
-        likes_last_12h = Like.objects.filter(
-            from_user=user,
-            created_at__gte=twelve_hours_ago
-        ).count()
+        likes_today = DailySwipe.get_today_count(user, 'like')
 
-        logging.debug("swipe-limits user_id=%s account_type=%s likes_last_12h=%s", user.id, account_type, likes_last_12h)
+        logging.debug("swipe-limits user_id=%s account_type=%s likes_today=%s", user.id, account_type, likes_today)
 
         limit_ctx = _get_like_limit_context(user)
         daily_limit = limit_ctx["daily_limit"]
@@ -468,13 +464,13 @@ class GetSwipeLimitsView(APIView):
             likes_remaining = None
             can_like = True
         else:
-            likes_remaining = max(0, daily_limit - likes_last_12h)
+            likes_remaining = max(0, daily_limit - likes_today)
             can_like = likes_remaining > 0
 
         return Response({
             'can_like': can_like,
             'likes_remaining': likes_remaining,
-            'likes_today': likes_last_12h,
+            'likes_today': likes_today,
             'daily_limit': daily_limit,
             'account_type': account_type,
             'is_new_user_boost': limit_ctx["is_new_user_boost"],
@@ -490,8 +486,10 @@ class GetSwipeLimitsView(APIView):
 class IncrementLikeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @transaction.atomic
     def post(self, request):
         user = request.user
+        User.objects.select_for_update().get(pk=user.pk)
         to_user_id = request.data.get('to_user_id')
 
         if not to_user_id:
@@ -499,18 +497,16 @@ class IncrementLikeView(APIView):
         if user.id == to_user_id:
             return Response({"error": "Cannot like yourself"}, status=400)
 
-        # Rolling 12‑hour limit
-        twelve_hours_ago = timezone.now() - timedelta(hours=12)
-        likes_last_12h = Like.objects.filter(
-            from_user=user,
-            created_at__gte=twelve_hours_ago
-        ).count()
+        if Like.objects.filter(from_user=user, to_user_id=to_user_id).exists():
+            return Response({"success": True, "message": "Like already exists"}, status=200)
+
+        likes_today = DailySwipe.get_today_count(user, 'like')
 
         limit_ctx = _get_like_limit_context(user)
         daily_limit = limit_ctx["daily_limit"]
-        if daily_limit is not None and likes_last_12h >= daily_limit:
+        if daily_limit is not None and likes_today >= daily_limit:
             return Response(
-                {"error": f"You have reached {daily_limit} likes in the last 12 hours. Please wait."},
+                {"error": "Vous avez utilisé vos 10 J'aime du jour. Revenez demain pour en découvrir d'autres."},
                 status=status.HTTP_403_FORBIDDEN   # changed from 429 to 403
             )
 

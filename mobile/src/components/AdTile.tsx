@@ -8,16 +8,17 @@ import { useThemedStyles } from "../theme";
 type Props = {
   campaign: AdCampaign;
   single?: boolean;
+  fill?: boolean;
 };
 
 /** A clearly labelled sponsored card that occupies one profile slot. */
-export function AdTile({ campaign, single = false }: Props) {
+export function AdTile({ campaign, single = false, fill = false }: Props) {
   const styles = useThemedStyles(baseStyles);
 
   return (
     <Pressable
       onPress={() => router.push(`/ad/${campaign.id}`)}
-      style={[styles.tile, single && styles.tileSingle]}
+      style={[styles.tile, single && styles.tileSingle, fill && styles.tileFill]}
       accessibilityRole="button"
       accessibilityLabel={`Publicité ${campaign.sponsor} : ${campaign.title.replace(/\n/g, " ")}`}
     >
@@ -58,6 +59,7 @@ const baseStyles = StyleSheet.create({
   tileSingle: {
     aspectRatio: 4 / 3,
   },
+  tileFill: { aspectRatio: undefined },
   photo: { width: "100%", height: "100%" },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, width: "100%", height: "72%" },
   topRow: {

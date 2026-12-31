@@ -3,8 +3,7 @@ import { Link } from "react-router-dom";
 import { FaArrowRight, FaArrowUp, FaDownload, FaInstagram, FaTiktok } from "react-icons/fa";
 import BrandLogo from "./BrandLogo";
 import "../styles/footer-redesign.css";
-
-const APK_URL = "https://pub-f295fc58652941d39fac452267c8a59c.r2.dev/apk/noumatch-1.0.1.apk";
+import { APK_FILE_NAME, APK_URL } from "../config/mobileRelease";
 
 export default function Footer() {
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -31,14 +30,14 @@ export default function Footer() {
             <div className="nm-footer-app">
               <span className="nm-footer-kicker">L’application est disponible</span>
               <h2>La suite de votre histoire<br /><em>commence sur mobile.</em></h2>
-              <a href={APK_URL} download="noumatch-1.0.1.apk" className="nm-footer-download"><FaDownload aria-hidden="true" /> Télécharger pour Android <FaArrowRight aria-hidden="true" /></a>
+              <a href={APK_URL} download={APK_FILE_NAME} className="nm-footer-download"><FaDownload aria-hidden="true" /> Télécharger pour Android <FaArrowRight aria-hidden="true" /></a>
             </div>
           </div>
 
           <nav className="nm-footer-nav" aria-label="Navigation de pied de page">
             <div><h3>Découvrir</h3><ul><li><Link to="/">Accueil</Link></li><li><Link to="/application-mobile">L’application mobile</Link></li><li><a href="/#features">Comment ça marche</a></li><li><a href="/#faq">Questions fréquentes</a></li></ul></div>
             <div><h3>Guides</h3><ul><li><Link to="/guides">Tous les guides</Link></li><li><Link to="/rencontres-port-au-prince">Rencontrer à Port-au-Prince</Link></li><li><Link to="/securite-rencontres-en-ligne">Sécurité en ligne</Link></li><li><Link to="/application-rencontre-haiti">Choisir une application</Link></li></ul></div>
-            <div><h3>Assistance</h3><ul><li><a href="/application-mobile#installation">Installer sur Android</a></li><li><a href="mailto:support@noumatch.com">support@noumatch.com</a></li><li><Link to="/waitlist">Liste d’attente iPhone</Link></li></ul></div>
+            <div><h3>Assistance</h3><ul><li><a href="/application-mobile#installation">Installer sur Android</a></li><li><a href="mailto:support@noumatch.com">support@noumatch.com</a></li><li><Link to="/waitlist">Liste d’attente iPhone</Link></li><li><Link to="/update">Mettre à jour l’application</Link></li></ul></div>
             <div><h3>Informations</h3><ul><li><Link to="/privacy">Confidentialité</Link></li><li><Link to="/terms">Conditions d’utilisation</Link></li></ul></div>
           </nav>
 

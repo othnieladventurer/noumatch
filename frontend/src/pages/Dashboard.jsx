@@ -26,7 +26,7 @@ import {
 import { trackFirstLike, trackFirstMatch, trackProfileCompleted } from "../lib/metaPixel";
 
 const MOBILE_BOTTOM_NAV_HEIGHT = 88;
-const PROFILES_PER_PAGE = 15;
+const PROFILES_PER_PAGE = 10;
 const PRELOAD_THRESHOLD = 5;
 
 export default function Dashboard() {
@@ -63,6 +63,8 @@ export default function Dashboard() {
   const [hasMoreProfiles, setHasMoreProfiles] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [discoveryResetHours, setDiscoveryResetHours] = useState(null);
+  const [discoveryDeckSize, setDiscoveryDeckSize] = useState(0);
   const requiresProfileCompletionBlock =
     Boolean(user?.photo_review_required) ||
     Boolean(user?.bio_review_required) ||
@@ -338,6 +340,10 @@ export default function Dashboard() {
       if (genderFilter) params.gender = genderFilter;
   
       const response = await API.get("/users/profiles/", { params });
+      setDiscoveryResetHours(response.data?.reset_at
+        ? Math.max(1, Math.ceil((new Date(response.data.reset_at).getTime() - Date.now()) / 3600000))
+        : null);
+      setDiscoveryDeckSize(response.data?.deck_size || 0);
   
       let profilesArray = [];
       let hasNext = false;
@@ -1534,6 +1540,8 @@ export default function Dashboard() {
               onRefresh={reloadProfiles}
               user={user}
               windowWidth={windowWidth}
+              resetHours={discoveryResetHours}
+              deckSize={discoveryDeckSize}
             />
           </div>
         );
@@ -1620,6 +1628,8 @@ export default function Dashboard() {
                         onRefresh={reloadProfiles}
                         user={user}
                         windowWidth={windowWidth}
+                        resetHours={discoveryResetHours}
+                        deckSize={discoveryDeckSize}
                       />
                     )}
                   </div>

@@ -4,19 +4,42 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import BrandLogo from '../../components/BrandLogo';
 
 const getMenuFromPath = (path) => {
-  if (path.includes('/admin/users')) return 'users';
-  if (path.includes('/admin/reports')) return 'reports';
-  if (path.includes('/admin/swipe-stats')) return 'swipe-stats';
-  if (path.includes('/admin/interactions')) return 'interactions';
-  if (path.includes('/admin/messages')) return 'messages';
-  if (path.includes('/admin/notifications/email')) return 'messages';
-  if (path.includes('/admin/waitlist')) return 'waitlist';
-  if (path.includes('/admin/analytics/impressions')) return 'analytics-impressions';
-  if (path.includes('/admin/analytics/ranking')) return 'analytics-ranking';
-  if (path.includes('/admin/analytics/performance')) return 'analytics-performance';
-  if (path === '/admin/dashboard') return 'dashboard';
-  return 'dashboard';
+  if (path.startsWith('/admin/members')) return 'members';
+  if (path.startsWith('/admin/interactions')) return 'interactions';
+  if (path.startsWith('/admin/safety-queue')) return 'safety';
+  if (path.startsWith('/admin/discovery')) return 'discovery';
+  if (path.startsWith('/admin/conversations')) return 'conversations';
+  if (path.startsWith('/admin/app-health')) return 'health';
+  if (path.startsWith('/admin/communications')) return 'communications';
+  if (path.startsWith('/admin/settings')) return 'settings';
+  if (path.startsWith('/admin/users')) return 'members';
+  if (path.startsWith('/admin/reports')) return 'reports';
+  if (path.startsWith('/admin/flagged-messages')) return 'flags';
+  if (path.startsWith('/admin/messages')) return 'support';
+  if (path.startsWith('/admin/notifications/email')) return 'email';
+  if (path.startsWith('/admin/waitlist')) return 'waitlist';
+  return 'overview';
 };
+
+const PRIMARY_ITEMS = [
+  { key: 'overview', label: 'Overview', icon: 'fas fa-gauge-high', path: '/admin/dashboard' },
+  { key: 'members', label: 'Users & management', icon: 'fas fa-users', path: '/admin/members' },
+  { key: 'interactions', label: 'Interactions', icon: 'fas fa-network-wired', path: '/admin/interactions' },
+  { key: 'conversations', label: 'Messages', icon: 'fas fa-comments', path: '/admin/conversations' },
+  { key: 'safety', label: 'Safety queue', icon: 'fas fa-shield-halved', path: '/admin/safety-queue' },
+  { key: 'discovery', label: 'Discovery', icon: 'fas fa-layer-group', path: '/admin/discovery' },
+  { key: 'health', label: 'App health', icon: 'fas fa-heart-pulse', path: '/admin/app-health' },
+  { key: 'communications', label: 'Communications', icon: 'fas fa-bullhorn', path: '/admin/communications' },
+  { key: 'settings', label: 'Admin settings', icon: 'fas fa-sliders', path: '/admin/settings' },
+];
+
+const SECONDARY_ITEMS = [
+  { key: 'support', label: 'Support inbox', icon: 'fas fa-headset', path: '/admin/messages' },
+  { key: 'email', label: 'Email notifications', icon: 'fas fa-envelope', path: '/admin/notifications/email' },
+  { key: 'reports', label: 'Report workspace', icon: 'fas fa-flag', path: '/admin/reports' },
+  { key: 'flags', label: 'Flagged messages', icon: 'fas fa-triangle-exclamation', path: '/admin/flagged-messages' },
+  { key: 'waitlist', label: 'Waitlist', icon: 'fas fa-clipboard-list', path: '/admin/waitlist' },
+];
 
 export default function AdminSidebar({ collapsed, setCollapsed, activeMenu, onMenuClick }) {
   const navigate = useNavigate();
@@ -30,6 +53,8 @@ export default function AdminSidebar({ collapsed, setCollapsed, activeMenu, onMe
     localStorage.removeItem('admin_access');
     localStorage.removeItem('admin_refresh');
     localStorage.removeItem('admin_email');
+    localStorage.removeItem('admin_role');
+    localStorage.removeItem('admin_capabilities');
     navigate('/admin/login');
   };
 
@@ -39,19 +64,17 @@ export default function AdminSidebar({ collapsed, setCollapsed, activeMenu, onMe
     else navigate(path);
   };
 
-  const menuItems = [
-    { key: 'dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt', path: '/admin/dashboard' },
-    { key: 'users', label: 'User Management', icon: 'fas fa-users', path: '/admin/users' },
-    { key: 'waitlist', label: 'Waitlist', icon: 'fas fa-clipboard-list', path: '/admin/waitlist' }, // NEW
-    { key: 'reports', label: 'Reports Desk', icon: 'fas fa-flag', path: '/admin/reports' },
-    { key: 'swipe-stats', label: 'Swipe Stats', icon: 'fas fa-chart-line', path: '/admin/swipe-stats' },
-    { key: 'interactions', label: 'Interactions', icon: 'fas fa-network-wired', path: '/admin/interactions' },
-    { key: 'messages', label: 'Message Center', icon: 'fas fa-comment-dots', path: '/admin/messages' },
-    { key: 'analytics-impressions', label: 'Profile Impressions', icon: 'fas fa-eye', path: '/admin/analytics/impressions' },
-    { key: 'analytics-ranking', label: 'Ranking Analytics', icon: 'fas fa-chart-bar', path: '/admin/analytics/ranking' },
-    { key: 'analytics-performance', label: 'Performance Metrics', icon: 'fas fa-trophy', path: '/admin/analytics/performance' },
-
-  ];
+  const renderItem = (item) => (
+    <li className="nav-item" key={item.key}>
+      <button
+        className={`nav-link ${internalActiveMenu === item.key ? 'active' : ''}`}
+        onClick={() => handleMenuClick(item.key, item.path)}
+      >
+        <i className={item.icon}></i>
+        {!collapsed && <span>{item.label}</span>}
+      </button>
+    </li>
+  );
 
   return (
     <>
@@ -90,17 +113,9 @@ export default function AdminSidebar({ collapsed, setCollapsed, activeMenu, onMe
         </div>
         <nav className="sidebar-nav">
           <ul className="nav flex-column">
-            {menuItems.map((item) => (
-              <li className="nav-item" key={item.key}>
-                <button
-                  className={`nav-link ${internalActiveMenu === item.key ? 'active' : ''}`}
-                  onClick={() => handleMenuClick(item.key, item.path)}
-                >
-                  <i className={item.icon}></i>
-                  {!collapsed && <span>{item.label}</span>}
-                </button>
-              </li>
-            ))}
+            {PRIMARY_ITEMS.map(renderItem)}
+            {!collapsed && <li className="sidebar-section-label">Secondary tools</li>}
+            {SECONDARY_ITEMS.map(renderItem)}
             <li className="nav-item mt-auto">
               <button className="nav-link logout-btn" onClick={handleLogout}>
                 <i className="fas fa-sign-out-alt"></i>

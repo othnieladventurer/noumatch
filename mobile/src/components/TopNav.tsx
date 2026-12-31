@@ -29,10 +29,9 @@ import { AccountMenu, type AccountAnchor } from "./AccountMenu";
 
 // Bell and inbox share one glyph size. The navbar carries only the app icon mark
 // (heart mark without the "NouMatch" wordmark, transparent PNG).
-// One shared size so the logo tile, bell, chat and avatar align in one row.
+// One shared size so the logo, bell, chat and avatar align in one row.
 const CONTROL = 42;
 const GLYPH = 22;
-const LOGO_SIZE = 32; // + 5px tile padding on each side = 42 (CONTROL)
 const BAR_HEIGHT = 60;
 const PANEL_WIDTH = Math.min(360, Dimensions.get("window").width - 32);
 
@@ -198,16 +197,13 @@ export function TopNav({
     <View style={[styles.bar, { paddingTop: insets.top }]}>
       <View style={styles.inner}>
         <View style={styles.slot}>
-          {/* Inline white keeps the tile white in dark mode too (themed styles remap "#fff"). */}
-          <View style={[styles.logoTile, { backgroundColor: "#FFFFFF" }]}>
-            <Image
-              source={require("../../assets/brand/logo-mark.png")}
-              style={styles.mark}
-              resizeMode="contain"
-              accessibilityRole="image"
-              accessibilityLabel="NouMatch"
-            />
-          </View>
+          <Image
+            source={require("../../assets/brand/logo-mark-clean.png")}
+            style={styles.mark}
+            resizeMode="contain"
+            accessibilityRole="image"
+            accessibilityLabel="NouMatch"
+          />
         </View>
 
         <View style={styles.actions}>
@@ -511,20 +507,9 @@ const baseStyles = StyleSheet.create({
     justifyContent: "center",
     marginRight: 12,
   },
-  // White rounded tile with inner padding so the mark clears the bar edges.
-  logoTile: {
+  mark: {
     width: CONTROL,
     height: CONTROL,
-    backgroundColor: "#FFFFFF",
-    borderRadius: CONTROL / 2,
-    borderWidth: 1,
-    borderColor: "#F0ECE9",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  mark: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
   },
   actions: {
     flexDirection: "row",

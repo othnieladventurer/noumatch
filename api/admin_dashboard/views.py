@@ -24,7 +24,7 @@ from django.db.models.deletion import ProtectedError
 from django.conf import settings
 import logging
 
-from users.models import FeedVisibilityBoost, OTP, User, UserEngagementScore, UserPhoto, UserStats
+from users.models import DiscoveryDeck, FeedVisibilityBoost, OTP, User, UserEngagementScore, UserPhoto, UserStats
 from users.scoring import refresh_user_score
 from users.visibility import admin_boost_visibility, admin_reduce_visibility, admin_force_inject
 from interactions.models import Like, Pass, DailySwipe
@@ -41,6 +41,8 @@ from admin_dashboard.models import (
     CaseActivityLog,
     NotificationEmailTemplate,
     NotificationEmailLog,
+    ModerationAction,
+    AdminAuditLog,
 )
 from admin_dashboard.serializers import NotificationEmailTemplateSerializer, NotificationEmailLogSerializer
 from admin_dashboard.services.email_notifications import (
@@ -242,6 +244,18 @@ def _delete_user_account_graph(user):
         total_deleted += _raw_delete_queryset(DailySwipe.objects.filter(user_id=user_id), deleted_by_model)
         total_deleted += _raw_delete_queryset(ProfileImpression.objects.filter(id__in=impression_ids), deleted_by_model)
         total_deleted += _raw_delete_queryset(FeedVisibilityBoost.objects.filter(Q(viewer_id=user_id) | Q(target_id=user_id)), deleted_by_model)
+        total_deleted += _raw_delete_queryset(DiscoveryDeck.objects.filter(viewer_id=user_id), deleted_by_model)
+        action_ids = list(
+            ModerationAction.objects.filter(user_id=user_id).values_list("id", flat=True)
+        )
+        if action_ids:
+            ModerationAction.objects.filter(reversal_of_id__in=action_ids).update(reversal_of=None)
+            AdminAuditLog.objects.filter(moderation_action_id__in=action_ids).update(moderation_action=None)
+            total_deleted += _raw_delete_queryset(ModerationAction.objects.filter(id__in=action_ids), deleted_by_model)
+        ModerationAction.objects.filter(actor_id=user_id).update(actor=None)
+        ModerationAction.objects.filter(reversed_by_id=user_id).update(reversed_by=None)
+        AdminAuditLog.objects.filter(actor_id=user_id).update(actor=None)
+        CaseActivityLog.objects.filter(actor_id=user_id).update(actor=None)
         total_deleted += _raw_delete_queryset(Match.objects.filter(id__in=match_ids), deleted_by_model)
         total_deleted += _raw_delete_queryset(LogEntry.objects.filter(user_id=user_id), deleted_by_model)
         total_deleted += _raw_delete_queryset(UserPhoto.objects.filter(user_id=user_id), deleted_by_model)
@@ -737,12 +751,22 @@ class AdminLoginView(APIView):
         if not user.is_staff:
             return Response({'error': 'Not authorized as staff'}, status=403)
 
+        from admin_dashboard.permissions import get_admin_role, has_capability
         refresh = RefreshToken.for_user(user)
         response = Response({
             'access': str(refresh.access_token),
             'refresh': str(refresh),
             'staff_id': user.id,
             'staff_email': user.email,
+            'role': get_admin_role(user),
+            'capabilities': {
+                cap: has_capability(user, cap)
+                for cap in (
+                    'overview.read', 'members.read', 'members.read_sensitive',
+                    'safety.read', 'safety.write', 'moderation.write',
+                    'audit.read', 'settings.write', 'staff.manage',
+                )
+            },
         })
         set_auth_cookies(response, str(refresh.access_token), str(refresh), admin=True)
         return response
@@ -1883,14 +1907,26 @@ class AdminUserActionView(APIView):
         photo_review_ready = _user_photo_review_fields_ready()
         bio_review_ready = _user_bio_review_fields_ready()
 
-        if action == 'ban':
-            target.is_active = False
-            target.save()
-            return Response({'message': f'User {target.email} banned'})
-        elif action == 'unban':
-            target.is_active = True
-            target.save()
-            return Response({'message': f'User {target.email} unbanned'})
+        if action in {'ban', 'unban'}:
+            from admin_dashboard.permissions import has_capability
+            from admin_dashboard.services.moderation import ModerationError, issue_moderation_action
+            if not has_capability(request.user, 'moderation.write'):
+                return Response({'error': 'Your role cannot apply account restrictions.'}, status=403)
+            case = ReportCase.objects.filter(id=request.data.get('case_id')).first() if request.data.get('case_id') else None
+            try:
+                issue_moderation_action(
+                    actor=request.user,
+                    target=target,
+                    action_type='permanent_ban' if action == 'ban' else 'reinstatement',
+                    reason=request.data.get('reason') or '',
+                    duration_hours=request.data.get('duration_hours'),
+                    case=case,
+                    evidence_ref=request.data.get('evidence_ref') or '',
+                    confirmation=bool(request.data.get('confirmation')),
+                )
+            except ModerationError as exc:
+                return Response({'error': str(exc)}, status=400)
+            return Response({'message': f'User {target.email} {"banned" if action == "ban" else "reinstated"}'})
         elif action == 'verify':
             target.is_verified = True
             target.save()
@@ -2094,34 +2130,50 @@ class AdminBlockUserView(APIView):
         return Response({'message': f'User {user.email} blocked by admin'})
 
 
+def _legacy_moderation_response(request, *, action_type):
+    from admin_dashboard.permissions import has_capability
+    from admin_dashboard.services.moderation import ModerationError, issue_moderation_action
+    if not has_capability(request.user, 'moderation.write'):
+        return Response({'error': 'Your role cannot apply account restrictions.'}, status=403)
+    user = get_object_or_404(User, id=request.data.get('user_id'))
+    case = ReportCase.objects.filter(id=request.data.get('case_id')).first() if request.data.get('case_id') else None
+    try:
+        issue_moderation_action(
+            actor=request.user,
+            target=user,
+            action_type=action_type,
+            reason=request.data.get('reason') or '',
+            duration_hours=request.data.get('duration_hours'),
+            case=case,
+            evidence_ref=request.data.get('evidence_ref') or '',
+            confirmation=bool(request.data.get('confirmation')),
+        )
+    except ModerationError as exc:
+        return Response({'error': str(exc), 'code': 'moderation_validation'}, status=400)
+    message = {
+        'permanent_ban': f'User {user.email} banned',
+        'temporary_suspension': f'User {user.email} suspended',
+        'reinstatement': f'User {user.email} reinstated',
+    }.get(action_type, f'Moderation action applied to {user.email}')
+    return Response({'message': message})
+
+
 class AdminBanUserView(APIView):
     permission_classes = [IsAdminUser]
     def post(self, request):
-        user_id = request.data.get('user_id')
-        user = get_object_or_404(User, id=user_id)
-        user.is_active = False
-        user.save()
-        return Response({'message': f'User {user.email} banned'})
+        return _legacy_moderation_response(request, action_type='permanent_ban')
 
 
 class AdminUnbanUserView(APIView):
     permission_classes = [IsAdminUser]
     def post(self, request):
-        user_id = request.data.get('user_id')
-        user = get_object_or_404(User, id=user_id)
-        user.is_active = True
-        user.save()
-        return Response({'message': f'User {user.email} unbanned'})
+        return _legacy_moderation_response(request, action_type='reinstatement')
 
 
 class AdminDeactivateUserView(APIView):
     permission_classes = [IsAdminUser]
     def post(self, request):
-        user_id = request.data.get('user_id')
-        user = get_object_or_404(User, id=user_id)
-        user.is_active = False
-        user.save()
-        return Response({'message': f'User {user.email} deactivated'})
+        return _legacy_moderation_response(request, action_type='temporary_suspension')
 
 
 def _coerce_bool(value, default=False):
@@ -2516,14 +2568,28 @@ class AdminUpdateReportStatusView(APIView):
 class AdminBanUserFromReportView(APIView):
     permission_classes = [IsAdminUser]
     def post(self, request):
+        from admin_dashboard.permissions import has_capability
+        from admin_dashboard.services.moderation import ModerationError, issue_moderation_action
+        if not has_capability(request.user, 'moderation.write'):
+            return Response({'error': 'Your role cannot apply account restrictions.'}, status=403)
         report_id = request.data.get('report_id')
         report = get_object_or_404(Report, id=report_id)
         user_to_ban = report.reported_user
-        user_to_ban.is_active = False
-        user_to_ban.save()
-        report.action_taken = f"User {user_to_ban.email} banned. Reason: {report.get_reason_display()}"
+        case = ReportCase.objects.filter(report=report, status__in=['open', 'in_progress']).order_by('-created_at').first()
+        try:
+            issue_moderation_action(
+                actor=request.user,
+                target=user_to_ban,
+                action_type='permanent_ban',
+                reason=f"Report #{report.id}: {report.get_reason_display()}",
+                case=case,
+                evidence_ref=f"report:{report.id}",
+                confirmation=True,
+            )
+        except ModerationError as exc:
+            return Response({'error': str(exc)}, status=400)
         report.status = 'resolved'
-        report.save()
+        report.save(update_fields=['status', 'updated_at'])
         return Response({'message': f'User {user_to_ban.email} banned successfully'})
 
 
@@ -3151,8 +3217,21 @@ class AdminTakeActionOnFlaggedMessageView(APIView):
         flag = get_object_or_404(MessageFlag, pk=pk)
         action = request.data.get('action')
         if action == 'ban_user' and flag.message.sender:
-            flag.message.sender.is_active = False
-            flag.message.sender.save()
+            from admin_dashboard.permissions import has_capability
+            from admin_dashboard.services.moderation import ModerationError, issue_moderation_action
+            if not has_capability(request.user, 'moderation.write'):
+                return Response({'error': 'Your role cannot apply account restrictions.'}, status=403)
+            try:
+                issue_moderation_action(
+                    actor=request.user,
+                    target=flag.message.sender,
+                    action_type='permanent_ban',
+                    reason=f"Flagged message #{flag.message_id}: {flag.reason}",
+                    evidence_ref=f"flagged_message:{flag.id}",
+                    confirmation=True,
+                )
+            except ModerationError as exc:
+                return Response({'error': str(exc)}, status=400)
         elif action == 'delete_message':
             flag.message.delete()
         flag.delete()

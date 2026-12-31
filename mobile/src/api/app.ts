@@ -1,4 +1,5 @@
 import { API_BASE_URL, request } from "./client";
+import { trackEvent } from "./events";
 
 /**
  * Endpoints used by the web dashboard (frontend/src/pages/Dashboard.jsx), re-exposed
@@ -30,7 +31,12 @@ export type UserProfile = {
   birth_date?: string;
   date_joined?: string;
   is_staff?: boolean;
+  photo_review_required?: boolean;
+  photo_review_reason?: string;
+  bio_review_required?: boolean;
+  bio_review_reason?: string;
   profile_prompts?: { question: string; answer: string }[];
+  ranking_score?: number;
 };
 
 export type MatchRecord = {
@@ -78,30 +84,81 @@ type ProfilesPayload = {
   results?: UserProfile[] | { profiles?: UserProfile[] };
   profiles?: UserProfile[];
   next?: string | null;
+  deck_id?: number;
+  deck_size?: number;
+  daily_limit?: number;
+  reset_at?: string;
+  actions_taken?: number;
+  actions_needed?: number;
 };
 
-/** GET /users/profiles/ — the discovery feed, with the pagination flag the grid needs. */
-export async function fetchProfilesPage(
-  page = 1,
-): Promise<{ profiles: UserProfile[]; hasNext: boolean }> {
-  const data = await request<ProfilesPayload>(`/users/profiles/?page=${page}`);
+export type DiscoveryPage = {
+  profiles: UserProfile[];
+  hasNext: boolean;
+  deckId: number | null;
+  deckSize: number;
+  dailyLimit: number | null;
+  resetAt: string | null;
+  actionsTaken: number;
+  actionsNeeded: number;
+};
 
+function parseProfilesPayload(data: ProfilesPayload): DiscoveryPage {
   let profiles: UserProfile[] = [];
   if (Array.isArray(data?.results)) profiles = data.results;
   else if (data?.results && Array.isArray(data.results.profiles)) profiles = data.results.profiles;
   else if (Array.isArray(data?.profiles)) profiles = data.profiles;
   else if (Array.isArray(data)) profiles = data as UserProfile[];
 
-  return { profiles, hasNext: Boolean(data?.next) };
+  return {
+    profiles,
+    hasNext: Boolean(data?.next),
+    deckId: data?.deck_id ?? null,
+    deckSize: data?.deck_size ?? profiles.length,
+    dailyLimit: data?.daily_limit ?? null,
+    resetAt: data?.reset_at ?? null,
+    actionsTaken: data?.actions_taken ?? 0,
+    actionsNeeded: data?.actions_needed ?? 3,
+  };
+}
+
+/** GET /users/profiles/ — the discovery feed, with the pagination flag the grid needs. */
+export async function fetchProfilesPage(page = 1): Promise<DiscoveryPage> {
+  const data = await request<ProfilesPayload>(`/users/profiles/?page=${page}`);
+  return parseProfilesPayload(data);
+}
+
+export async function unlockProfiles(): Promise<DiscoveryPage> {
+  const page = parseProfilesPayload(await request<ProfilesPayload>("/users/profiles/", { method: "POST" }));
+  trackEvent("discovery_unlock", { screen: "discover", batch: page.deckSize });
+  return page;
 }
 
 export async function fetchProfiles(page = 1): Promise<UserProfile[]> {
   return (await fetchProfilesPage(page)).profiles;
 }
 
+export async function logDiscoveryImpression(
+  deckId: number,
+  profile: UserProfile,
+  position: number,
+): Promise<void> {
+  await request("/users/profiles/impression/", {
+    method: "POST",
+    body: {
+      deck_id: deckId,
+      viewed_user_id: profile.id,
+      feed_position: position,
+      ranking_score: profile.ranking_score ?? 0,
+    },
+  });
+  trackEvent("discovery_view", { screen: "discover", position });
+}
+
 /** POST /interactions/like/ (+ the swipe variant, exactly like the web dashboard). */
 export async function likeProfile(userId: number): Promise<void> {
   await request("/interactions/like/", { method: "POST", body: { to_user_id: userId } });
+  trackEvent("discovery_decision", { decision: "like", surface: "discover" });
   // The web fires this second call fire-and-forget; a failure here must not block the like.
   try {
     await request("/interactions/swipe/like/", { method: "POST", body: { to_user_id: userId } });
@@ -112,12 +169,14 @@ export async function likeProfile(userId: number): Promise<void> {
 
 export type ChatMessage = {
   id: number;
+  conversation?: number;
   content?: string;
   created_at: string;
   is_from_me?: boolean;
   read?: boolean;
   message_type?: string;
   attachment_url?: string;
+  sender?: { id?: number } | null;
 };
 
 /** GET /interactions/likes/received/ — the Premium "Qui m'a liké" list. */
@@ -134,6 +193,7 @@ export async function fetchProfileById(id: number | string): Promise<UserProfile
 /** POST /interactions/pass/ — used by ProfileDetail's Passer button. */
 export async function passProfile(id: number): Promise<void> {
   await request("/interactions/pass/", { method: "POST", body: { to_user_id: id } });
+  trackEvent("discovery_decision", { decision: "pass", surface: "profile_detail" });
 }
 
 /** POST /blocked/blocks/ */
@@ -291,6 +351,10 @@ export async function likeWithType(userId: number, type?: "coup_de_coeur"): Prom
   await request("/interactions/like/", {
     method: "POST",
     body: type ? { to_user_id: userId, type } : { to_user_id: userId },
+  });
+  trackEvent("discovery_decision", {
+    decision: type === "coup_de_coeur" ? "superlike" : "like",
+    surface: "profile_detail",
   });
 }
 

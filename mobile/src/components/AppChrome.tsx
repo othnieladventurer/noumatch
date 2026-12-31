@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { fetchConversations, fetchNotifications, fetchUnreadCount, type UserProfile } from "../api/app";
 import { useAuth } from "../auth/AuthProvider";
+import { AccountLimitedBanner } from "./AccountLimitedBanner";
 import { BottomNav, type NavTab } from "./BottomNav";
 import { TopNav } from "./TopNav";
 import { useTheme } from "../theme";
@@ -57,6 +58,8 @@ export function AppChrome({ active, children }: Props) {
           onSignOut={() => void signOut()}
         />
       </View>
+
+      <AccountLimitedBanner />
 
       <View style={styles.body}>{children}</View>
 

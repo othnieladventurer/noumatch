@@ -145,6 +145,9 @@ VERBOSE_NOTIFICATION_LOGS = env_bool("VERBOSE_NOTIFICATION_LOGS", default=False)
 VERBOSE_WEBSOCKET_LOGS = env_bool("VERBOSE_WEBSOCKET_LOGS", default=False)
 
 INSTALLED_APPS = [
+    # daphne must come before staticfiles so `manage.py runserver` serves ASGI
+    # (HTTP + WebSockets) in local development.
+    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -355,13 +358,20 @@ elif ENVIRONMENT == "staging":
         logging.info("⚠️  Database: STAGING mode - Using SQLite fallback")
         
 else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
+    dev_db_url = config('DEV_DATABASE_URL', default=None)
+    if dev_db_url:
+        DATABASES = {
+            "default": dj_database_url.parse(dev_db_url)
         }
-    }
-    logging.info("✅ Database: DEVELOPMENT mode - SQLite configured")
+        logging.info("✅ Database: DEVELOPMENT mode - PostgreSQL configured via DEV_DATABASE_URL")
+    else:
+        DATABASES = {
+            "default": {
+                "ENGINE": "django.db.backends.sqlite3",
+                "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
+            }
+        }
+        logging.info("✅ Database: DEVELOPMENT mode - SQLite configured")
 
 # Database connection pooling
 default_db = DATABASES.get("default", {})

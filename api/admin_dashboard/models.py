@@ -244,3 +244,191 @@ class NotificationEmailLog(models.Model):
 
     def __str__(self):
         return f"{self.recipient_email} - {self.event_type} - {self.status}"
+
+
+class MobileEvent(models.Model):
+    """Allowlisted mobile telemetry event. Client rows are server-timestamped and de-duplicated."""
+
+    EVENT_TYPES = [
+        ("app_open", "App Open"),
+        ("session_start", "Session Start"),
+        ("session_end", "Session End"),
+        ("screen_view", "Screen View"),
+        ("registration_started", "Registration Started"),
+        ("otp_verified", "OTP Verified"),
+        ("profile_ready", "Profile Ready"),
+        ("discovery_view", "Discovery View"),
+        ("discovery_decision", "Discovery Decision"),
+        ("discovery_unlock", "Discovery Unlock"),
+        ("match_created", "Match Created"),
+        ("first_message", "First Message"),
+        ("first_reply", "First Reply"),
+        ("app_error", "App Error"),
+        ("api_error", "API Error"),
+        ("push_received", "Push Received"),
+        ("push_opened", "Push Opened"),
+    ]
+    ENVIRONMENT_CHOICES = [
+        ("release", "Release"),
+        ("expo_go", "Expo Go"),
+        ("development", "Development"),
+    ]
+    PLATFORM_CHOICES = [
+        ("ios", "iOS"),
+        ("android", "Android"),
+        ("web", "Web"),
+        ("unknown", "Unknown"),
+    ]
+
+    event_type = models.CharField(max_length=40, choices=EVENT_TYPES, db_index=True)
+    idempotency_key = models.CharField(max_length=120, unique=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="mobile_events",
+        null=True,
+        blank=True,
+    )
+    session_id = models.CharField(max_length=80, blank=True, db_index=True)
+    platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES, default="unknown", db_index=True)
+    os_version = models.CharField(max_length=40, blank=True)
+    app_version = models.CharField(max_length=40, blank=True, db_index=True)
+    app_build = models.CharField(max_length=40, blank=True)
+    environment = models.CharField(max_length=20, choices=ENVIRONMENT_CHOICES, default="release", db_index=True)
+    client_occurred_at = models.DateTimeField(null=True, blank=True)
+    server_received_at = models.DateTimeField(default=timezone.now, db_index=True)
+    properties = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-server_received_at"]
+        indexes = [
+            models.Index(fields=["event_type", "server_received_at"], name="adm_mevt_type_time_idx"),
+            models.Index(fields=["user", "server_received_at"], name="adm_mevt_user_time_idx"),
+            models.Index(fields=["app_version", "platform"], name="adm_mevt_ver_plat_idx"),
+            models.Index(fields=["environment", "server_received_at"], name="adm_mevt_env_time_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.event_type} ({self.environment}) at {self.server_received_at}"
+
+
+class MobileDailyRollup(models.Model):
+    """Daily aggregate of mobile events in Haiti operational days."""
+
+    day = models.DateField(db_index=True)
+    environment = models.CharField(max_length=20, default="release", db_index=True)
+    event_type = models.CharField(max_length=40, db_index=True)
+    app_version = models.CharField(max_length=40, blank=True, db_index=True)
+    platform = models.CharField(max_length=20, blank=True, db_index=True)
+    count = models.PositiveIntegerField(default=0)
+    distinct_users = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("day", "environment", "event_type", "app_version", "platform")
+        indexes = [models.Index(fields=["day", "environment"], name="adm_mroll_day_env_idx")]
+
+    def __str__(self):
+        return f"{self.day} {self.event_type} ({self.environment}): {self.count}"
+
+
+class ModerationAction(models.Model):
+    ACTION_TYPES = [
+        ("warning", "Warning"),
+        ("restriction", "Restriction"),
+        ("shadow_ban", "Shadow Ban"),
+        ("temporary_suspension", "Temporary Suspension"),
+        ("permanent_ban", "Permanent Ban"),
+        ("reinstatement", "Reinstatement"),
+    ]
+    # Hard restrictions: block login and app access until reversed or expired.
+    RESTRICTION_TYPES = {"temporary_suspension", "permanent_ban"}
+    # Limited account: can log in, but discovery actions and new messages are blocked.
+    LIMITATION_TYPES = {"restriction"}
+    # Silent ban: can log in, but the profile is hidden from other members.
+    SHADOW_BAN_TYPES = {"shadow_ban"}
+    SANCTION_TYPES = RESTRICTION_TYPES | LIMITATION_TYPES | SHADOW_BAN_TYPES
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="moderation_actions")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="issued_moderation_actions",
+    )
+    action_type = models.CharField(max_length=30, choices=ACTION_TYPES, db_index=True)
+    reason = models.TextField()
+    duration_hours = models.PositiveIntegerField(null=True, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    case = models.ForeignKey(
+        "admin_dashboard.ReportCase",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="moderation_actions",
+    )
+    evidence_ref = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    is_reversed = models.BooleanField(default=False, db_index=True)
+    reversed_at = models.DateTimeField(null=True, blank=True)
+    reversed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reversed_moderation_actions",
+    )
+    reversal_of = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reversals",
+    )
+    revoked_sessions = models.PositiveIntegerField(default=0)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["user", "action_type", "is_reversed"], name="adm_modact_user_type_idx"),
+            models.Index(fields=["created_at", "action_type"], name="adm_modact_time_type_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.action_type} for user #{self.user_id}"
+
+
+class AdminAuditLog(models.Model):
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="admin_audit_logs",
+    )
+    action = models.CharField(max_length=80, db_index=True)
+    target_type = models.CharField(max_length=60, db_index=True)
+    target_id = models.CharField(max_length=60, blank=True, db_index=True)
+    previous_state = models.JSONField(default=dict, blank=True)
+    new_state = models.JSONField(default=dict, blank=True)
+    reason = models.TextField(blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    moderation_action = models.ForeignKey(
+        ModerationAction,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="audit_logs",
+    )
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            models.Index(fields=["target_type", "target_id"], name="adm_audit_target_idx"),
+            models.Index(fields=["action", "created_at"], name="adm_audit_action_time_idx"),
+        ]
+
+    def __str__(self):
+        return f"{self.action} on {self.target_type} #{self.target_id}"

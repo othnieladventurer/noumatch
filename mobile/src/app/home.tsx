@@ -1,10 +1,11 @@
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
   ActivityIndicator,
   FlatList,
   Image,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -20,23 +21,31 @@ import {
   fetchNotifications,
   fetchProfilesPage,
   fetchUnreadCount,
+  logDiscoveryImpression,
+  unlockProfiles,
   profilePhoto,
   relativeTime,
   type Conversation,
   type UserProfile,
 } from "../api/app";
 import { apiErrorMessage } from "../api/client";
+import { trackScreen } from "../api/events";
 import { useAuth } from "../auth/AuthProvider";
+import { AccountLimitedBanner } from "../components/AccountLimitedBanner";
 import { Alert } from "../components/Alert";
 import { BottomNav, type NavTab } from "../components/BottomNav";
 import { Button } from "../components/Button";
 import { LikesPanel } from "../components/LikesPanel";
+import { ProfileReviewBlocked } from "../components/ProfileReviewBlocked";
 import { ProfileTile } from "../components/ProfileTile";
 import { TopNav } from "../components/TopNav";
 import { AdTile } from "../components/AdTile";
-import { buildDiscoveryFeed } from "../ads/campaigns";
+import { buildDiscoveryFeed, type FeedItem } from "../ads/campaigns";
+import { loadLocalDiscoveryDeck } from "../discovery/localDeck";
 import { colors, radius, spacing, useTheme, useThemedStyles, useTypography } from "../theme";
 import { canSeeWhoLiked, planFor } from "../utils/accountAccess";
+
+const DISCOVERY_VIEWABILITY_CONFIG = { itemVisiblePercentThreshold: 75, minimumViewTime: 750 };
 
 function Avatar({ profile, size = 42 }: { profile?: UserProfile | null; size?: number }) {
   const styles = useThemedStyles(baseStyles);
@@ -60,13 +69,29 @@ function Avatar({ profile, size = 42 }: { profile?: UserProfile | null; size?: n
  * and `.mobile-bottom-nav` (Découvrir · Conversations · Moi).
  */
 export default function HomeScreen() {
-  const { user, status, signOut } = useAuth();
+  const { user, status, signOut, reload } = useAuth();
   const styles = useThemedStyles(baseStyles);
   const type = useTypography();
   const { colors: theme } = useTheme();
   const me = user as unknown as UserProfile | undefined;
+  const viewerId = me?.id;
   const plan = planFor(me);
   const likesUnlocked = canSeeWhoLiked(me);
+
+  // Admin-requested photo/bio changes and an empty bio block the discovery feed
+  // (same rule as the web CenterBlock gate). The user can still open the profile
+  // editor to fix it; saving clears the flag and the feed unlocks on return.
+  const needsPhotoReview = Boolean(user?.photo_review_required);
+  const needsBioReview = Boolean(user?.bio_review_required);
+  const needsBio = needsBioReview || !String(user?.bio ?? "").trim();
+  const profileBlocked = needsPhotoReview || needsBio;
+  const photoReviewMessage =
+    String(user?.photo_review_reason ?? "").trim() ||
+    "Merci d'ajouter une photo récente et conforme à nos règles pour continuer à swiper et éviter une suspension de votre compte NouMatch.";
+  const bioReviewMessage = needsBioReview
+    ? String(user?.bio_review_reason ?? "").trim() ||
+      "Merci de mettre à jour votre bio pour continuer à swiper et garder un profil clair et conforme sur NouMatch."
+    : "Votre bio aide les autres à mieux vous découvrir avant un like ou un match. Ajoutez quelques lignes pour accéder au fil.";
 
   const [tab, setTab] = useState<NavTab>("discover");
   // Detail screens keep the bottom nav and send the user back to a specific tab.
@@ -76,6 +101,7 @@ export default function HomeScreen() {
   const [hasNext, setHasNext] = useState(false);
   const [loadingFeed, setLoadingFeed] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
   const [apiError, setApiError] = useState("");
   const [matches, setMatches] = useState<UserProfile[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -83,26 +109,97 @@ export default function HomeScreen() {
   const [notificationUnread, setNotificationUnread] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [columns, setColumns] = useState<1 | 2>(2);
+  const [pageHeight, setPageHeight] = useState(0);
   const [feedSeed, setFeedSeed] = useState(() => Math.floor(Math.random() * 2147483647));
-
-  const loadFeed = useCallback(async () => {
-    setLoadingFeed(true);
-    setApiError("");
-    try {
-      const { profiles: list, hasNext: more } = await fetchProfilesPage(1);
-      setProfiles(list);
-      setPage(1);
-      setHasNext(more);
-    } catch (error) {
-      setApiError(apiErrorMessage(error, "Impossible de charger les profils."));
-      setProfiles([]);
-    } finally {
-      setLoadingFeed(false);
+  const [feedVersion, setFeedVersion] = useState(0);
+  const [deckSize, setDeckSize] = useState(0);
+  const [dailyLimit, setDailyLimit] = useState<number | null>(null);
+  const [actionsNeeded, setActionsNeeded] = useState(3);
+  const [unlockPrompt, setUnlockPrompt] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [candidateCount, setCandidateCount] = useState(0);
+  const [isLocalDeck, setIsLocalDeck] = useState(false);
+  const candidatesRef = useRef<UserProfile[]>([]);
+  const localDeckRef = useRef(false);
+  const focusedOnceRef = useRef(false);
+  const deckIdRef = useRef<number | null>(null);
+  const loggedProfilesRef = useRef(new Set<number>());
+  const onViewableItemsChanged = useCallback(({ viewableItems }: {
+    viewableItems: { item: unknown; isViewable: boolean; index?: number }[];
+  }) => {
+    const deckId = deckIdRef.current;
+    if (deckId === null) return;
+    for (const token of viewableItems) {
+      const item = token.item as FeedItem;
+      if (!token.isViewable || item.kind !== "profile") continue;
+      const profile = item.profile;
+      if (loggedProfilesRef.current.has(profile.id)) continue;
+      loggedProfilesRef.current.add(profile.id);
+      void logDiscoveryImpression(deckId, profile, token.index ?? 0).catch(() => {
+        loggedProfilesRef.current.delete(profile.id);
+      });
     }
   }, []);
 
+  const loadFeed = useCallback(async () => {
+    if (profileBlocked) {
+      setLoadingFeed(false);
+      return;
+    }
+    setLoadingFeed(true);
+    setApiError("");
+    try {
+      const response = await fetchProfilesPage(1);
+      let candidates = response.profiles;
+      if (response.dailyLimit === null && viewerId) {
+        let nextPage = 2;
+        let moreCandidates = response.hasNext;
+        while (moreCandidates && candidates.length < 40 && nextPage <= 4) {
+          try {
+            const next = await fetchProfilesPage(nextPage);
+            const seen = new Set(candidates.map((profile) => profile.id));
+            candidates = [...candidates, ...next.profiles.filter((profile) => !seen.has(profile.id))];
+            moreCandidates = next.hasNext;
+            nextPage += 1;
+          } catch {
+            break;
+          }
+        }
+      }
+      const localDeck = response.dailyLimit === null && viewerId
+        ? await loadLocalDiscoveryDeck(viewerId, candidates)
+        : null;
+      candidatesRef.current = candidates;
+      localDeckRef.current = Boolean(localDeck);
+      setCandidateCount(candidates.length);
+      setIsLocalDeck(Boolean(localDeck));
+      const list = localDeck?.profiles ?? response.profiles;
+      const more = localDeck ? false : response.hasNext;
+      const deckId = response.deckId;
+      const size = localDeck?.deckSize ?? response.deckSize;
+      const limit = localDeck?.dailyLimit ?? response.dailyLimit;
+      if (deckIdRef.current !== deckId) loggedProfilesRef.current.clear();
+      deckIdRef.current = deckId;
+      setProfiles(list);
+      setPage(1);
+      setHasNext(more);
+      setDeckSize(size);
+      setDailyLimit(limit);
+      setActionsNeeded(localDeck?.actionsNeeded ?? response.actionsNeeded);
+      setFeedSeed(Math.floor(Math.random() * 2147483647));
+      setFeedVersion((version) => version + 1);
+    } catch (error) {
+      setApiError(apiErrorMessage(error, "Impossible de charger les profils."));
+      setProfiles([]);
+      setDeckSize(0);
+    } finally {
+      setLoadingFeed(false);
+    }
+  }, [viewerId, profileBlocked]);
+
   const loadMore = async () => {
-    if (loadingMore || !hasNext) return;
+    if (loadingMoreRef.current || !hasNext) return;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
     try {
       const next = page + 1;
@@ -116,7 +213,28 @@ export default function HomeScreen() {
     } catch {
       // keep the current page; the button stays available
     } finally {
+      loadingMoreRef.current = false;
       setLoadingMore(false);
+    }
+  };
+
+  const viewMore = async () => {
+    if (actionsNeeded > 0) {
+      setUnlockPrompt(true);
+      return;
+    }
+    setUnlocking(true);
+    try {
+      if (localDeckRef.current && viewerId) {
+        await loadLocalDiscoveryDeck(viewerId, candidatesRef.current, true);
+      } else {
+        await unlockProfiles();
+      }
+      await loadFeed();
+    } catch (error) {
+      setApiError(apiErrorMessage(error, "Impossible de charger plus de profils."));
+    } finally {
+      setUnlocking(false);
     }
   };
 
@@ -141,11 +259,11 @@ export default function HomeScreen() {
 
   const loadMatches = useCallback(async () => {
     try {
-      setMatches(await fetchMatches(me?.id));
+      setMatches(await fetchMatches(viewerId));
     } catch {
       setMatches([]);
     }
-  }, [me?.id]);
+  }, [viewerId]);
 
   useEffect(() => {
     if (status !== "signedIn") return;
@@ -162,14 +280,18 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       if (status !== "signedIn") return;
+      trackScreen("discover");
+      if (focusedOnceRef.current) void loadFeed();
+      else focusedOnceRef.current = true;
       void loadNotifications();
       void loadConversations();
-    }, [status, loadNotifications, loadConversations]),
+      // Refresh review flags so the blocked screen lifts right after a profile edit.
+      void reload();
+    }, [status, loadFeed, loadNotifications, loadConversations, reload]),
   );
 
   const refreshAll = async () => {
     setRefreshing(true);
-    setFeedSeed(Math.floor(Math.random() * 2147483647));
     await Promise.all([loadFeed(), loadConversations(), loadMatches(), loadNotifications()]);
     setRefreshing(false);
   };
@@ -185,6 +307,22 @@ export default function HomeScreen() {
   if (status === "signedOut") return <Redirect href="/" />;
 
   const empty = !loadingFeed && profiles.length === 0;
+  const canViewMore = dailyLimit !== null && deckSize > 0 && deckSize < dailyLimit
+    && (!isLocalDeck || candidateCount > deckSize);
+  const moreFooter = canViewMore ? (
+    <View style={styles.moreFooter}>
+      <Pressable
+        style={styles.viewMoreButton}
+        onPress={() => void viewMore()}
+        disabled={unlocking}
+        accessibilityRole="button"
+        accessibilityLabel="Voir 5 profils de plus"
+      >
+        {unlocking ? <ActivityIndicator color={theme.redText} /> : <Text style={styles.viewMoreText}>Voir 5 profils de plus</Text>}
+        {!unlocking ? <Ionicons name="arrow-forward" size={17} color={theme.redText} /> : null}
+      </Pressable>
+    </View>
+  ) : null;
   const discoveryHeader = (
     <View style={styles.discoverHeader}>
       <View style={styles.discoverHeading}>
@@ -231,20 +369,35 @@ export default function HomeScreen() {
         onSignOut={() => void signOut()}
       />
 
+      <AccountLimitedBanner />
+
       <View style={styles.body}>
         {tab === "discover" ? (
-          loadingFeed && profiles.length === 0 ? (
+          profileBlocked ? (
+            <ProfileReviewBlocked
+              needsPhoto={needsPhotoReview}
+              photoMessage={photoReviewMessage}
+              needsBio={needsBio}
+              bioMessage={bioReviewMessage}
+              onEditPhoto={() => router.push({ pathname: "/profile", params: { edit: "1" } })}
+              onEditBio={() => router.push({ pathname: "/profile", params: { edit: "1" } })}
+            />
+          ) : loadingFeed && profiles.length === 0 ? (
             <View style={styles.feedLoading}>
               <ActivityIndicator color={theme.red} />
             </View>
+          ) : empty && deckSize > 0 ? (
+            moreFooter ?? <View style={styles.feedLoading} />
           ) : empty ? (
             <View style={styles.emptyState}>
               <Text style={styles.emptyEmoji}>💜</Text>
-              <Text style={styles.emptyTitle}>Tu as découvert tout le monde pour l’instant</Text>
+              <Text style={styles.emptyTitle}>
+                Tu as découvert tout le monde pour l’instant
+              </Text>
               <Text style={styles.emptyCopy}>
                 NouMatch grandit chaque jour en Haïti. De nouveaux profils arrivent régulièrement.
               </Text>
-              <Text style={styles.emptyCopy}>En attendant, invite tes amis pour agrandir la communauté !</Text>
+              <Text style={styles.emptyCopy}>En attendant, reprenez vos conversations !</Text>
               <View style={styles.emptyActions}>
                 <Button
                   title="Rafraîchir"
@@ -255,11 +408,55 @@ export default function HomeScreen() {
               </View>
               {apiError ? <Text style={styles.errorText}>{apiError}</Text> : null}
             </View>
+          ) : columns === 1 ? (
+            <View style={styles.pagerScreen}>
+              <View style={styles.pagerHeading}>
+                {discoveryHeader}
+                {apiError ? <Alert>{apiError}</Alert> : null}
+              </View>
+              <View
+                style={styles.pagerViewport}
+                onLayout={(event) => {
+                  const height = Math.round(event.nativeEvent.layout.height);
+                  if (height !== pageHeight) setPageHeight(height);
+                }}
+              >
+                {pageHeight > 0 ? (
+                  <FlatList
+                    key={`discovery-pages-${pageHeight}-${feedVersion}`}
+                    data={feed}
+                    keyExtractor={(item) => item.key}
+                    onViewableItemsChanged={onViewableItemsChanged}
+                    viewabilityConfig={DISCOVERY_VIEWABILITY_CONFIG}
+                    pagingEnabled
+                    disableIntervalMomentum
+                    showsVerticalScrollIndicator={false}
+                    getItemLayout={(_data, index) => ({ length: pageHeight, offset: pageHeight * index, index })}
+                    refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refreshAll} tintColor={theme.red} />}
+                    onEndReached={() => { if (hasNext) void loadMore(); }}
+                    onEndReachedThreshold={1}
+                    renderItem={({ item }) => (
+                      <View style={[styles.pagerPage, { height: pageHeight }]}>
+                        {item.kind === "ad" ? (
+                          <AdTile campaign={item.ad} single fill />
+                        ) : (
+                          <ProfileTile profile={item.profile} fill />
+                        )}
+                      </View>
+                    )}
+                    ListFooterComponent={moreFooter ? <View style={[styles.pagerPage, { height: pageHeight }]}>{moreFooter}</View> : undefined}
+                  />
+                ) : null}
+                {loadingMore ? <ActivityIndicator style={styles.pagerLoadingMore} color={theme.red} /> : null}
+              </View>
+            </View>
           ) : (
             <FlatList
-              key={`discovery-${columns}`}
+              key={`discovery-${columns}-${feedVersion}`}
               data={feed}
               keyExtractor={(item) => item.key}
+              onViewableItemsChanged={onViewableItemsChanged}
+              viewabilityConfig={DISCOVERY_VIEWABILITY_CONFIG}
               numColumns={columns}
               columnWrapperStyle={columns > 1 ? styles.column : undefined}
               contentContainerStyle={styles.grid}
@@ -272,7 +469,7 @@ export default function HomeScreen() {
               }
               renderItem={({ item }) =>
                 item.kind === "ad" ? (
-                  <AdTile campaign={item.ad} single={columns === 1} />
+                  <AdTile campaign={item.ad} />
                 ) : (
                   <ProfileTile profile={item.profile} />
                 )
@@ -285,6 +482,7 @@ export default function HomeScreen() {
                       <Text style={styles.moreText}>Voir plus</Text>
                     </Pressable>
                   ) : null}
+                  {!hasNext ? moreFooter : null}
                 </View>
               }
             />
@@ -416,6 +614,23 @@ export default function HomeScreen() {
       </View>
 
       <BottomNav active={tab} onChange={setTab} unread={unread} user={me} />
+
+      <Modal transparent visible={unlockPrompt} animationType="fade" onRequestClose={() => setUnlockPrompt(false)}>
+        <View style={styles.unlockOverlay}>
+          <View style={styles.unlockDialog}>
+            <View style={styles.unlockIcon}>
+              <Ionicons name="heart-outline" size={22} color={theme.redText} />
+            </View>
+            <Text style={styles.unlockTitle}>Encore un petit pas</Text>
+            <Text style={styles.unlockCopy}>
+              Choisissez encore {actionsNeeded} profil{actionsNeeded > 1 ? "s" : ""} avec J’aime, Passer ou Coup de cœur pour en découvrir 5 de plus.
+            </Text>
+            <Pressable style={styles.unlockDismiss} onPress={() => setUnlockPrompt(false)} accessibilityRole="button">
+              <Text style={styles.unlockDismissText}>Compris</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -428,6 +643,21 @@ const baseStyles = StyleSheet.create({
   feedLoading: { flex: 1, alignItems: "center", justifyContent: "center", minHeight: 240, backgroundColor: "#f5f7fb" },
   grid: { padding: 12, gap: 12, backgroundColor: "#f5f7fb" },
   column: { gap: 12 },
+  pagerScreen: { flex: 1 },
+  pagerHeading: { paddingHorizontal: 12, paddingTop: 12 },
+  pagerViewport: { flex: 1 },
+  pagerPage: { paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12 },
+  pagerLoadingMore: { position: "absolute", bottom: 20, alignSelf: "center" },
+  moreFooter: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 24, paddingHorizontal: 12 },
+  viewMoreButton: { minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 22, borderRadius: 24, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
+  viewMoreText: { fontSize: 14, fontWeight: "700", color: colors.redText },
+  unlockOverlay: { flex: 1, backgroundColor: "rgba(0, 0, 0, 0.46)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  unlockDialog: { width: "100%", maxWidth: 340, alignItems: "center", borderRadius: 24, backgroundColor: colors.white, paddingHorizontal: 24, paddingVertical: 26 },
+  unlockIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.pinkSoft, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  unlockTitle: { fontSize: 18, fontWeight: "700", color: colors.ink, textAlign: "center", marginBottom: 8 },
+  unlockCopy: { fontSize: 13, lineHeight: 20, color: colors.muted, textAlign: "center" },
+  unlockDismiss: { minHeight: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 24, marginTop: 18, backgroundColor: colors.pinkSoft, borderRadius: 22 },
+  unlockDismissText: { fontSize: 13, fontWeight: "700", color: colors.redText },
   discoverHeader: {
     flexDirection: "row",
     alignItems: "center",
