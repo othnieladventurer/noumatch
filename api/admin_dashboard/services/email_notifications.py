@@ -295,7 +295,7 @@ def _send_notification_email_with_template(template, event_type, recipient=None,
             resolved_email,
             recipient_name,
             template.from_name,
-            reply_to,
+            template.reply_to,
         )
 
         log.status = "sent"
